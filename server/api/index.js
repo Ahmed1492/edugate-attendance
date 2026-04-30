@@ -54,7 +54,16 @@ app.get('/', (req, res) => {
 
 // Health check
 app.get('/api/health', (req, res) => {
-  res.json({ status: 'OK', message: 'EduGate API is running' });
+  res.json({
+    status: 'OK',
+    message: 'EduGate API is running',
+    env: {
+      node_env: process.env.NODE_ENV,
+      has_mongo: !!process.env.MONGODB_URI,
+      has_jwt: !!process.env.JWT_SECRET,
+      has_client_url: !!process.env.CLIENT_URL,
+    }
+  });
 });
 
 // Error handler
