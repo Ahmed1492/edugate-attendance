@@ -1,6 +1,5 @@
 import express from 'express';
 import cors from 'cors';
-import dotenv from 'dotenv';
 import connectDB from '../db/connection.js';
 import authRoutes from '../src/routes/auth.routes.js';
 import accountRoutes from '../src/routes/account.routes.js';
@@ -9,8 +8,6 @@ import courseRoutes from '../src/routes/course.routes.js';
 import studentRoutes from '../src/routes/student.routes.js';
 import groupRoutes from '../src/routes/group.routes.js';
 import attendanceRoutes from '../src/routes/attendance.routes.js';
-
-dotenv.config();
 
 const app = express();
 
@@ -45,6 +42,11 @@ app.use('/api/courses', courseRoutes);
 app.use('/api/students', studentRoutes);
 app.use('/api/groups', groupRoutes);
 app.use('/api/attendance', attendanceRoutes);
+
+// Root
+app.get('/', (req, res) => {
+  res.json({ message: 'EduGate API', status: 'OK', version: '1.0.0' });
+});
 
 // Health check
 app.get('/api/health', (req, res) => {
