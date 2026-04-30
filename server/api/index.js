@@ -14,19 +14,23 @@ const app = express();
 // Connect to MongoDB (cached for serverless)
 connectDB();
 
-// CORS
-const allowedOrigins = [
-  process.env.CLIENT_URL,
-  'http://localhost:3000',
-].filter(Boolean);
-
+// CORS — allow all Vercel deployments + localhost
 app.use(cors({
   origin: (origin, callback) => {
+    // Allow no-origin requests (Postman, mobile, etc.)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.includes(origin) || process.env.NODE_ENV !== 'production') {
+
+    const allowed = [
+      'http://localhost:3000',
+      'https://edugate-attendance.vercel.app',
+      process.env.CLIENT_URL,
+    ].filter(Boolean);
+
+    if (allowed.includes(origin) || origin.endsWith('.vercel.app')) {
       return callback(null, true);
     }
-    return callback(new Error('Not allowed by CORS'));
+
+    return callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
 }));
