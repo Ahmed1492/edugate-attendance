@@ -1,2 +1,5 @@
 import dotenv from 'dotenv';
-dotenv.config();
+
+// Load .env.production in production, .env otherwise
+const envFile = process.env.NODE_ENV === 'production' ? '.env.production' : '.env';
+dotenv.config({ path: envFile });

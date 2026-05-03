@@ -21,7 +21,7 @@ app.use(cors({
     if (!origin) return callback(null, true);
 
     const allowed = [
-      'http://localhost:3000',
+      'http://localhost:3001cd',
       'https://edugate-attendance.vercel.app',
       process.env.CLIENT_URL,
     ].filter(Boolean);

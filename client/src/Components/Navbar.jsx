@@ -1,5 +1,5 @@
 import React from "react";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useNavigate, useLocation, Link } from "react-router-dom";
 import authService from "../services/authService";
 import EduGateLogo from "../images/EduGateLogo.png";
 import { useTheme } from "../context/ThemeContext";
@@ -25,7 +25,7 @@ export const Navbar = () => {
   if (hideNavbarPaths.includes(location.pathname)) return null;
 
   return (
-    <nav className="fixed top-0 left-0 right-0 h-16 t-nav flex items-center justify-between px-6 z-[9998]">
+    <nav className="fixed top-0 left-0 right-0 h-16 t-nav flex items-center justify-between px-6 z-[9998] bg-gray-800 text-white text-white">
       <div className="flex items-center gap-2">
         <button
           onClick={handleBack}
@@ -42,9 +42,9 @@ export const Navbar = () => {
           <i className="fa-solid fa-home text-sm"></i>
         </button>
       </div>
-      <div className="flex items-center">
-        <img src={EduGateLogo} alt="EduGate" className="h-9 object-contain" />
-      </div>
+      <Link to="/" className="flex items-center">
+        <img  src={EduGateLogo} alt="EduGate" className="h-9 object-contain" />
+      </Link>
       <div className="flex items-center gap-3">
         <button
           onClick={toggle}
@@ -53,7 +53,7 @@ export const Navbar = () => {
         >
           <i className={`fa-solid ${dark ? "fa-sun" : "fa-moon"} text-sm`}></i>
         </button>
-        <span className="t-text-secondary text-sm font-medium hidden sm:block">
+        <span className=" text-sm font-medium hidden sm:block">
           {currentUser?.name}
         </span>
         <button

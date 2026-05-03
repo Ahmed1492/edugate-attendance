@@ -11,7 +11,7 @@ export const AdminDashboard = () => {
   const [showGroups, setShowGroups] = useState(false);
 
   return (
-    <div className="h-screen t-page flex flex-col p-5 gap-4 overflow-hidden">
+    <div className="xl:h-screen t-page flex flex-col p-5a gap-4 overflow-hidden px-8 md:px-16 lg:px-16 2xl:px-64 py-10 ">
       {showGroups && <GroupsModal onClose={() => setShowGroups(false)} />}
 
       {/* Header */}
@@ -20,21 +20,21 @@ export const AdminDashboard = () => {
       </div>
 
       {/* Main content */}
-      <div className="flex gap-4 flex-1 min-h-0">
-        {/* Professor Courses */}
-        <div className="flex-[6] min-w-0 t-card rounded-2xl overflow-hidden flex flex-col">
+      <div className="flex flex-col lg:flex-row gap-4 flex-1 min-h-9a xl:max-h-[30rem]">
+        {/* Section 1 - more than half */}
+        <div className="md:flex-[3] min-w-0 t-card  rounded-lg t-card overflow-hidden flex flex-col min-h-[18rem]">
           <ProfessorCourses onManageGroups={() => setShowGroups(true)} />
         </div>
 
-        {/* Right column */}
-        <div className="flex-[4] min-w-0 flex flex-col gap-4 min-h-0">
-          {/* Subjects */}
-          <div className="flex-1 min-h-0 t-card rounded-2xl overflow-hidden flex flex-col">
+        {/* Right column - less than half, split 2/3 + 1/3 horizontally */}
+        <div className="md:flex-[2] min-w-0 flex flex-col xl:flex-row  gap-4 min-h-0">
+          {/* Section 2 - 2/3 width */}
+          <div className="flex-[2] min-w-0  t-card rounded-lg t-card overflow-hidden flex flex-col min-h-[18rem] ">
             <CourseManager />
           </div>
 
-          {/* Create Account */}
-          <div className="flex-shrink-0">
+          {/* Section 3 - 1/3 width */}
+          <div className="flex-[1] min-w-0  rounded-lg t-card overflow-hidden flex flex-col ">
             <UserAccountButton />
           </div>
         </div>

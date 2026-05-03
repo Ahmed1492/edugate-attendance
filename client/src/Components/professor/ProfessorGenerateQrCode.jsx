@@ -18,8 +18,17 @@ export const ProfessorGenerateQrCode = ({
     infinite: courseCount > 3,
     autoplay: false,
     responsive: [
-      { breakpoint: 1400, settings: { slidesToShow: Math.min(2, courseCount) || 1, infinite: courseCount > 2 } },
-      { breakpoint: 768,  settings: { slidesToShow: 1, infinite: courseCount > 1 } },
+      {
+        breakpoint: 1400,
+        settings: {
+          slidesToShow: Math.min(2, courseCount) || 1,
+          infinite: courseCount > 2,
+        },
+      },
+      {
+        breakpoint: 768,
+        settings: { slidesToShow: 1, infinite: courseCount > 1 },
+      },
     ],
   };
 
@@ -32,8 +41,10 @@ export const ProfessorGenerateQrCode = ({
     <div className="p-6">
       {/* Section heading */}
       <div className="mb-6">
-        <h3 className="text-xl font-bold t-text-primary leading-tight">Generate QR Code</h3>
-        <p className="t-text-muted text-sm mt-1">Select a subject to generate an attendance QR</p>
+        <h3 className="text-xl font-bold  leading-tight">Generate QR Code</h3>
+        <p className="t-text-muted text-sm mt-1">
+          Select a subject to generate an attendance QR
+        </p>
       </div>
 
       {courseCount === 0 ? (
@@ -45,7 +56,7 @@ export const ProfessorGenerateQrCode = ({
         <Slider key={courseCount} {...settings}>
           {currentProfessor.courses.map((course, index) => (
             <div key={index} className="px-2 py-2">
-              <div className="t-card t-border rounded-2xl p-5 hover:shadow-md hover:border-indigo-200 transition-all duration-200 flex flex-col gap-4">
+              <div className=" t-border rounded-lg t-card p-5 hover:shadow-md hover:border-indigo-200 transition-all duration-200 flex flex-col gap-4">
                 {/* Course info */}
                 <div className="flex items-start justify-between">
                   <div className="w-10 h-10 rounded-xl bg-indigo-50 border border-indigo-100 flex items-center justify-center text-indigo-500 flex-shrink-0">
@@ -57,10 +68,12 @@ export const ProfessorGenerateQrCode = ({
                 </div>
 
                 <div>
-                  <h4 className="text-sm font-bold t-text-primary leading-tight line-clamp-2 mb-1">
+                  <h4 className="text-sm font-bold  leading-tight line-clamp-2 mb-1">
                     {course.coursename}
                   </h4>
-                  <p className="text-xs t-text-muted font-mono">{course.courseCode || course.code || "—"}</p>
+                  <p className="text-xs t-text-muted font-mono">
+                    {course.courseCode || course.code || "—"}
+                  </p>
                 </div>
 
                 <button

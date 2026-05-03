@@ -70,20 +70,18 @@ export const ProfessorCourses = ({ onManageGroups }) => {
       )}
 
       {/* Header */}
-      <div className="flex items-center justify-between px-5 py-4 t-divider flex-shrink-0">
+      <div className="flex items-center justify-between px-5 py-4 t-divider flex-shrink-0 bg-gray-800 text-white text-white">
         <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-lg bg-blue-50 border border-blue-100 flex items-center justify-center">
+          <div className="w-7 h-7 rounded-lg t-card bg-blue-50 border border-blue-100 flex items-center justify-center">
             <i className="fa-solid fa-chalkboard-user text-blue-500 text-xs" />
           </div>
-          <span className="font-bold t-text-secondary text-sm">
-            Professors Courses
-          </span>
+          <span className="font-bold  text-lg">Professors Courses</span>
         </div>
         <div className="flex items-center gap-2">
           {onManageGroups && (
             <button
               onClick={onManageGroups}
-              className="flex items-center gap-1.5 px-3 py-1.5 t-muted t-border rounded-lg t-text-muted text-xs font-medium hover:t-text-secondary transition-all cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 t-muted t-border rounded-lg t-card t-text-muted text-xs font-medium hover: transition-all cursor-pointer"
             >
               <i className="fa-solid fa-layer-group text-[10px]" />
               Groups
@@ -95,12 +93,12 @@ export const ProfessorCourses = ({ onManageGroups }) => {
               onChange={(e) => setSearch(e.target.value)}
               type="text"
               placeholder="Search professor..."
-              className="pl-8 pr-4 py-1.5 t-input rounded-lg text-xs outline-none focus:border-blue-300 transition-all placeholder:t-text-muted w-44"
+              className="pl-8 pr-4 py-1.5 t-input rounded-lg t-card text-xs outline-none focus:border-blue-300 transition-all placeholder:t-text-muted w-44"
             />
           </div>
           <button
             onClick={fetchProfessors}
-            className="w-7 h-7 flex items-center justify-center rounded-lg t-icon-btn transition-all cursor-pointer"
+            className="w-7 h-7 flex items-center justify-center rounded-lg t-card t-icon-btn transition-all cursor-pointer"
           >
             <i
               className={`fa-solid fa-rotate text-xs ${loading ? "animate-spin" : ""}`}
@@ -110,7 +108,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
       </div>
 
       {/* Table */}
-      <div className="flex-1 overflow-y-auto min-h-0">
+      <div className="flex-1 overflow-y-auto min-h-0 bg-white shadow-sm">
         {loading && professors.length === 0 ? (
           <div className="flex items-center justify-center h-full">
             <div className="w-6 h-6 border-2 border-blue-200 border-t-blue-500 rounded-full animate-spin" />
@@ -122,7 +120,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
           </div>
         ) : (
           <table className="w-full border-collapse">
-            <thead className="sticky top-0 t-card z-10">
+            <thead className="sticky top-0  z-10">
               <tr className="t-divider">
                 <th className="px-5 py-3 text-left text-xs font-semibold t-text-muted uppercase tracking-wide">
                   Name
@@ -143,7 +141,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
                       <div className="w-8 h-8 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white text-xs font-bold flex-shrink-0">
                         {prof.name?.[0]?.toUpperCase()}
                       </div>
-                      <span className="text-sm font-semibold t-text-secondary">
+                      <span className="text-sm font-semibold ">
                         {prof.name}
                       </span>
                     </div>
@@ -154,7 +152,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
                         prof.courses.map((c, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 border border-blue-100 rounded-lg text-xs font-medium text-blue-600"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 border border-blue-100 rounded-lg t-card text-xs font-medium text-blue-600"
                           >
                             {c.coursename}
                             <span className="text-blue-300">·</span>
@@ -172,7 +170,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
                     <div className="flex items-center justify-center gap-1.5">
                       <button
                         onClick={() => setAssignTarget(prof)}
-                        className="w-7 h-7 rounded-lg bg-blue-50 border border-blue-200 text-blue-500 hover:bg-blue-500 hover:text-white hover:border-blue-500 transition-all flex items-center justify-center cursor-pointer"
+                        className="w-7 h-7 rounded-lg t-card bg-blue-50 border border-blue-200 text-blue-500 hover:bg-blue-500 hover:text-white hover:border-blue-500 transition-all flex items-center justify-center cursor-pointer"
                         title="Assign course"
                       >
                         <i className="fa-solid fa-plus text-[10px]" />
@@ -180,7 +178,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
                       {prof.courses?.length > 0 ? (
                         <button
                           onClick={() => setRemoveTarget(prof)}
-                          className="w-7 h-7 rounded-lg t-muted t-border t-text-muted hover:bg-red-500 hover:text-white hover:border-red-500 transition-all flex items-center justify-center cursor-pointer"
+                          className="w-7 h-7 rounded-lg t-card t-muted t-border t-text-muted hover:bg-red-500 hover:text-white hover:border-red-500 transition-all flex items-center justify-center cursor-pointer"
                           title="Remove course"
                         >
                           <i className="fa-solid fa-minus text-[10px]" />
@@ -188,7 +186,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
                       ) : (
                         <button
                           onClick={() => removeEmptyProf(prof)}
-                          className="w-7 h-7 rounded-lg bg-red-50 border border-red-200 text-red-400 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all flex items-center justify-center cursor-pointer"
+                          className="w-7 h-7 rounded-lg t-card bg-red-50 border border-red-200 text-red-400 hover:bg-red-500 hover:text-white hover:border-red-500 transition-all flex items-center justify-center cursor-pointer"
                           title="Remove professor"
                         >
                           <i className="fa-solid fa-trash-can text-[10px]" />

@@ -77,13 +77,13 @@ export const AdminHomePageAddSubjects = ({ baseUrl }) => {
               <input
                 type="text"
                 placeholder="Filter subjects..."
-                className="bg-white/5 text-[#f8fafc] border border-white/10 rounded-2xl w-full py-3 px-5 pl-12 text-sm font-medium outline-none placeholder:text-white/20 focus:border-violet-500/30 focus:bg-white/10 transition-all shadow-inner"
+                className="bg-white/5 text-[#f8fafc] border border-white/10 rounded-lg t-card w-full py-3 px-5 pl-12 text-sm font-medium outline-none placeholder:text-white/20 focus:border-violet-500/30 focus:bg-white/10 transition-all shadow-inner"
               />
             </div>
           </div>
 
           <div
-            className="w-full border border-dashed border-white/10 flex flex-col justify-center items-center py-6 rounded-2xl cursor-pointer bg-white/5 text-[#cbd5e1] hover:bg-white/10 hover:border-violet-500/30 hover:text-[#f8fafc] transition-all group/add mb-4"
+            className="w-full border border-dashed border-white/10 flex flex-col justify-center items-center py-6 rounded-lg t-card cursor-pointer bg-white/5 text-[#cbd5e1] hover:bg-white/10 hover:border-violet-500/30 hover:text-[#f8fafc] transition-all group/add mb-4"
             onClick={() => setIsAddNewSubjectMode(true)}
           >
             <div className="w-10 h-10 rounded-full bg-violet-500/10 flex items-center justify-center text-violet-400 mb-2 group-hover/add:bg-violet-500 group-hover/add:text-white transition-all">
@@ -136,7 +136,7 @@ export const AdminHomePageAddSubjects = ({ baseUrl }) => {
                   {openMenuIndex === index && (
                     <div className="absolute bg-glass-modal backdrop-blur-md border border-white/10 z-[999] right-[10px] top-[42px] shadow-2xl p-2 rounded-xl min-w-[100px]">
                       <button
-                        className="cursor-pointer border-none outline-none bg-transparent p-2 flex justify-center items-center text-red-400 text-sm w-full hover:bg-red-500/10 rounded-lg transition-colors"
+                        className="cursor-pointer border-none outline-none bg-transparent p-2 flex justify-center items-center text-red-400 text-sm w-full hover:bg-red-500/10 rounded-lg t-card transition-colors"
                         onClick={() => handleDelete(course)}
                       >
                         Delete

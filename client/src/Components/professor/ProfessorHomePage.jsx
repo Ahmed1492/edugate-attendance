@@ -19,15 +19,25 @@ export const ProfessorHomePage = ({ baseUrl, setStudentAttendanceCourse }) => {
   const navigate = useNavigate();
   const { dark, toggle } = useTheme();
 
-  const handleLogOut = () => { authService.logout(); navigate("/login"); };
+  const handleLogOut = () => {
+    authService.logout();
+    navigate("/login");
+  };
 
   const getProfData = async () => {
     const loggedInUser = authService.getCurrentUser();
-    if (!loggedInUser) { navigate("/login"); return; }
+    if (!loggedInUser) {
+      navigate("/login");
+      return;
+    }
     try {
       const response = await professorAPI.getAll();
       if (response.success) {
-        const prof = response.data.find((p) => p.accountId?._id === loggedInUser.id || p.accountId === loggedInUser.id);
+        const prof = response.data.find(
+          (p) =>
+            p.accountId?._id === loggedInUser.id ||
+            p.accountId === loggedInUser.id,
+        );
         setCurrentProfessor(prof || { name: loggedInUser.name, courses: [] });
       }
     } catch (error) {
@@ -37,92 +47,142 @@ export const ProfessorHomePage = ({ baseUrl, setStudentAttendanceCourse }) => {
     }
   };
 
-  useEffect(() => { getProfData(); }, []);
+  useEffect(() => {
+    getProfData();
+  }, []);
 
   return (
     <div className="min-h-screen t-page overflow-x-hidden">
-      <div className="max-w-[1400px] mx-auto px-6 py-6">
+      <div className="max-w-[1400px] mx-auto px-4 md:px-6 py-4 md:py-6 flex flex-col gap-4 md:gap-6">
+        {/* ── Header ── */}
+        <header className=" rounded-lg t-card px-5 md:px-8 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 md:gap-4 min-w-0">
+            {/* Avatar */}
+            <div
+              className="w-10 h-10 md:w-12 md:h-12 rounded-lg t-card flex-shrink-0 flex items-center justify-center text-white text-base md:text-lg font-bold"
+              style={{
+                background: "linear-gradient(135deg,#2563eb,#4f46e5)",
+                boxShadow: "0 4px 14px rgba(37,99,235,0.35)",
+              }}
+            >
+              {currentProfessor?.name?.charAt(0)?.toUpperCase() || "P"}
+            </div>
+            <div className="min-w-0">
+              <p className="text-[10px] md:text-xs font-semibold t-text-muted uppercase tracking-widest leading-none mb-0.5">
+                Professor
+              </p>
+              <p className="text-base md:text-xl font-bold  truncate">
+                Dr. {currentProfessor?.name || "—"}
+              </p>
+            </div>
+          </div>
 
-        {/* Header */}
-        <header className="t-card rounded-2xl mb-6">
-          <div className="flex items-center justify-between py-5 px-8">
-            <div className="flex items-center gap-4">
-              <div className="w-11 h-11 rounded-xl bg-blue-50 border border-blue-200 flex items-center justify-center text-blue-500">
-                <i className="fa-solid fa-chalkboard-user text-lg"></i>
-              </div>
-              <div>
-                <p className="text-xs font-semibold t-text-muted uppercase tracking-widest leading-none mb-0.5">Professor</p>
-                <p className="text-xl font-bold t-text-primary">Dr. {currentProfessor?.name}</p>
-              </div>
-            </div>
-            <div className="flex items-center gap-3">
-              <img src={EduGateLogo} alt="EduGate" className="h-8 object-contain opacity-80" />
-              <button onClick={toggle}
-                className="w-9 h-9 flex items-center justify-center rounded-xl t-icon-btn transition-all cursor-pointer"
-                title={dark ? "Switch to light mode" : "Switch to dark mode"}>
-                <i className={`fa-solid ${dark ? "fa-sun" : "fa-moon"} text-sm`} />
-              </button>
-              <button onClick={handleLogOut}
-                className="flex items-center gap-2 px-4 py-2 bg-red-50 border border-red-200 text-red-500 rounded-xl text-sm font-semibold hover:bg-red-100 transition-all cursor-pointer">
-                <i className="fa-solid fa-right-from-bracket text-sm"></i>
-                Logout
-              </button>
-            </div>
+          <div className="flex items-center gap-2 md:gap-3 flex-shrink-0">
+            <img
+              src={EduGateLogo}
+              alt="EduGate"
+              className="h-7 md:h-8 object-contain opacity-70 hidden sm:block"
+            />
+            <button
+              onClick={toggle}
+              className="w-9 h-9 flex items-center justify-center rounded-xl t-icon-btn transition-all cursor-pointer"
+              title={dark ? "Switch to light mode" : "Switch to dark mode"}
+            >
+              <i
+                className={`fa-solid ${dark ? "fa-sun" : "fa-moon"} text-sm`}
+              />
+            </button>
+            <button
+              onClick={handleLogOut}
+              className="flex items-center gap-2 px-3 md:px-4 py-2 bg-red-50 border border-red-200 text-red-500 rounded-xl text-xs md:text-sm font-semibold hover:bg-red-500 hover:text-white hover:border-red-500 transition-all cursor-pointer"
+            >
+              <i className="fa-solid fa-right-from-bracket text-xs md:text-sm" />
+              <span className="hidden sm:inline">Logout</span>
+            </button>
           </div>
         </header>
 
-        {/* QR Code Modal */}
-        {generate && (
-          <div className="fixed inset-0 z-[1000000] bg-black/50 backdrop-blur-sm flex flex-col justify-center items-center p-6">
-            <button onClick={() => serGenerate(false)}
-              className="absolute top-8 right-8 w-11 h-11 t-card rounded-xl flex items-center justify-center t-text-muted hover:t-text-primary hover:t-muted transition-all t-border shadow-sm cursor-pointer">
-              <i className="fa-solid fa-xmark text-xl"></i>
-            </button>
-            <div className="t-card p-12 rounded-2xl shadow-2xl flex flex-col items-center gap-6">
-              <QRCode value={newData} size={360} level="H" renderAs="svg" />
-              <div className="flex flex-col items-center gap-1 text-center">
-                <span className="t-text-primary text-2xl font-bold">{generatedCourse.coursename}</span>
-                <span className="t-text-muted font-medium text-sm uppercase tracking-widest">Attendance QR Active</span>
-              </div>
-            </div>
-            <p className="mt-8 t-text-muted text-xs tracking-widest uppercase">Scan with EduGate Mobile to mark attendance</p>
+        {/* ── Main grid ── */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 md:gap-6">
+          {/* Attendance table */}
+          <div className="lg:col-span-8  rounded-lg t-card overflow-hidden">
+            <ProfessorsubjectAttendance
+              setStudentAttendanceCourse={setStudentAttendanceCourse}
+              setCurrentProfessor={setCurrentProfessor}
+              currentProfessor={currentProfessor}
+            />
           </div>
-        )}
 
-        {isGeneratingQrCode && (
-          <ProfessorGenerateForm
-            setNewData={setNewData}
-            serGenerate={serGenerate}
-            generatedCourse={generatedCourse}
-            setIsGeneratingQrCode={setIsGeneratingQrCode}
-            baseUrl={baseUrl}
-          />
-        )}
+          {/* Illustration card */}
+          <div className="lg:col-span-4 hidden lg:flex  rounded-lg t-card flex-col items-center justify-center p-8 gap-6 relative overflow-hidden">
+            {/* Subtle bg glow */}
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{
+                background:
+                  "radial-gradient(ellipse at 50% 30%, rgba(37,99,235,0.06) 0%, transparent 70%)",
+              }}
+            />
 
-        {/* Main grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 mb-6">
-          <div className="lg:col-span-8">
-            <div className="t-card rounded-2xl overflow-hidden">
-              <ProfessorsubjectAttendance
-                setStudentAttendanceCourse={setStudentAttendanceCourse}
-                setCurrentProfessor={setCurrentProfessor}
-                currentProfessor={currentProfessor}
-              />
-            </div>
-          </div>
-          <div className="lg:col-span-4 hidden lg:block">
-            <div className="h-full t-card rounded-2xl flex flex-col items-center justify-center p-10">
-              <img src={Image} alt="Academic Illustration" className="w-full h-auto object-contain hover:scale-105 transition-transform duration-500 opacity-90" />
-              <div className="mt-6 text-center">
-                <h5 className="text-base font-bold t-text-primary mb-1">Academic Portal</h5>
-                <p className="t-text-muted text-sm leading-relaxed px-4">Manage lecture attendance and generate session QR codes for your courses.</p>
+            <img
+              src={Image}
+              alt="Academic Illustration"
+              className="w-full max-w-[220px] h-auto object-contain hover:scale-105 transition-transform duration-500 relative z-10"
+            />
+
+            <div className="text-center relative z-10">
+              <div
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full mb-3"
+                style={{
+                  background: "rgba(37,99,235,0.08)",
+                  border: "1px solid rgba(37,99,235,0.15)",
+                }}
+              >
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                <span className="text-[10px] font-semibold text-blue-500 uppercase tracking-widest">
+                  Portal Active
+                </span>
               </div>
+              <h5 className="text-base font-bold  mb-1.5">Academic Portal</h5>
+              <p className="t-text-muted text-xs leading-relaxed">
+                Manage lecture attendance and generate session QR codes for your
+                courses.
+              </p>
+            </div>
+
+            {/* Bottom stat strip */}
+            <div className="w-full grid grid-cols-2 gap-2 relative z-10">
+              {[
+                {
+                  label: "Courses",
+                  value: currentProfessor?.courses?.length ?? "—",
+                  icon: "fa-book",
+                  color: "text-blue-500",
+                },
+                {
+                  label: "Sessions",
+                  value: "QR",
+                  icon: "fa-qrcode",
+                  color: "text-violet-500",
+                },
+              ].map(({ label, value, icon, color }) => (
+                <div
+                  key={label}
+                  className="flex flex-col items-center gap-1 py-3 px-2 rounded-xl t-muted"
+                >
+                  <i className={`fa-solid ${icon} text-sm ${color}`} />
+                  <span className="text-base font-bold ">{value}</span>
+                  <span className="text-[10px] t-text-muted uppercase tracking-wide">
+                    {label}
+                  </span>
+                </div>
+              ))}
             </div>
           </div>
         </div>
 
-        {/* QR Generator */}
-        <div className="t-card rounded-2xl p-2">
+        {/* ── QR Generator ── */}
+        <div className=" rounded-lg t-card p-2">
           <ProfessorGenerateQrCode
             serGenerate={serGenerate}
             setGeneratedCourse={setGeneratedCourse}
@@ -132,6 +192,60 @@ export const ProfessorHomePage = ({ baseUrl, setStudentAttendanceCourse }) => {
           />
         </div>
       </div>
+
+      {/* ── QR Code Modal ── */}
+      {generate && (
+        <div className="fixed inset-0 z-[1000000] bg-black/60 backdrop-blur-md flex flex-col justify-center items-center p-6">
+          <div className=" rounded-3xl shadow-2xl flex flex-col items-center gap-6 p-8 md:p-12 w-full max-w-sm relative">
+            {/* Close */}
+            <button
+              onClick={() => serGenerate(false)}
+              className="absolute top-4 right-4 w-9 h-9  rounded-xl flex items-center justify-center t-text-muted hover: transition-all t-border shadow-sm cursor-pointer"
+            >
+              <i className="fa-solid fa-xmark text-base" />
+            </button>
+
+            {/* Header */}
+            <div className="text-center">
+              <div
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full mb-3"
+                style={{
+                  background: "rgba(37,99,235,0.08)",
+                  border: "1px solid rgba(37,99,235,0.15)",
+                }}
+              >
+                <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                <span className="text-[10px] font-semibold text-blue-500 uppercase tracking-widest">
+                  Attendance Active
+                </span>
+              </div>
+              <h3 className="text-lg font-bold ">
+                {generatedCourse.coursename}
+              </h3>
+            </div>
+
+            {/* QR */}
+            <div className="p-4 rounded-lg t-card t-muted">
+              <QRCode value={newData} size={280} level="H" renderAs="svg" />
+            </div>
+
+            <p className="t-text-muted text-xs tracking-widest uppercase text-center">
+              Scan with EduGate Mobile to mark attendance
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* ── Generate Form ── */}
+      {isGeneratingQrCode && (
+        <ProfessorGenerateForm
+          setNewData={setNewData}
+          serGenerate={serGenerate}
+          generatedCourse={generatedCourse}
+          setIsGeneratingQrCode={setIsGeneratingQrCode}
+          baseUrl={baseUrl}
+        />
+      )}
     </div>
   );
 };
