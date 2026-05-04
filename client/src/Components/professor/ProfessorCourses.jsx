@@ -121,7 +121,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
         ) : (
           <table className="w-full border-collapse">
             <thead className="sticky top-0  z-10">
-              <tr className="t-divider">
+              <tr className="t-divider bg-white">
                 <th className="px-5 py-3 text-left text-xs font-semibold t-text-muted uppercase tracking-wide">
                   Name
                 </th>

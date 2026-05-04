@@ -5,8 +5,8 @@
 ### 👨‍🏫 Professor Accounts
 
 #### **Dr. Sarah Johnson** (Primary Professor)
-- **Email:** `sarah.johnson@edugate.edu`
-- **Password:** `Professor123!`
+- **Email:** `prof1@gmail.com`
+- **Password:** `prof1@gmail.com`
 - **Role:** Doctor/Professor
 - **ID:** 42020161
 - **Phone:** +1-555-0123
@@ -128,8 +128,8 @@ Create Session → Set User Role → Redirect to Dashboard
 4. Should redirect to Admin Dashboard
 
 ### Test Manual Login:
-1. Enter email: `sarah.johnson@edugate.edu`
-2. Enter password: `Professor123!`
+1. Enter email: `prof1@gmail.com`
+2. Enter password: `prof1@gmail.com`
 3. Click "Sign In"
 
 ### Test Validation:

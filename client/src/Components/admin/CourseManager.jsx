@@ -237,7 +237,7 @@ export const CourseManager = () => {
             onChange={(e) => setSearch(e.target.value)}
             type="text"
             placeholder="Search subjects..."
-            className="pl-8 pr-4 py-1.5 t-input rounded-lg t-card text-xs outline-none focus:border-blue-300 transition-all placeholder:t-text-muted w-40"
+            className="pl-8 pr-4 py-2 t-input rounded-lg t-card text-xs outline-none focus:border-blue-300 transition-all placeholder:t-text-muted w-full"
           />
         </div>
       </div>

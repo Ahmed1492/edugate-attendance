@@ -115,7 +115,7 @@ npm start
 Open http://localhost:3000/login
 
 **Admin:** `john.smith@edugate.admin` / `Admin123!`  
-**Professor:** `sarah.johnson@edugate.edu` / `Professor123!`  
+**Professor:** `prof1@gmail.com` / `prof1@gmail.com`  
 **Student:** `johndoe@example.com` / `securepassword123`
 
 ## 📁 Project Structure

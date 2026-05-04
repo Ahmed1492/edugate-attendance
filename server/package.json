@@ -7,7 +7,13 @@
   "scripts": {
     "start": "node server.js",
     "dev": "nodemon server.js",
-    "seed": "node src/utils/seed.js"
+    "seed": "node src/utils/seed.js",
+    "seed-subjects": "node scripts/seedSubjects.js",
+    "add-subjects": "node scripts/addSubjects.js",
+    "seed-students": "node scripts/seedStudents.js",
+    "add-students": "node scripts/addStudents.js",
+    "seed-professors": "node scripts/seedProfessors.js",
+    "add-professors": "node scripts/addProfessors.js"
   },
   "keywords": ["edugate", "education", "attendance"],
   "author": "",

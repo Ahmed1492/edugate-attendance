@@ -5,24 +5,46 @@ export const updateAttendance = async (req, res) => {
     const { studentId, courseIndex, weekIndex } = req.params;
     const { attended } = req.body;
 
+    console.log('Updating attendance:', { studentId, courseIndex, weekIndex, attended });
+
     const student = await Student.findById(studentId);
     if (!student) {
+      console.error('Student not found:', studentId);
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
 
-    if (!student.studentAttend[courseIndex]) {
+    console.log('Student courses:', student.courses);
+    console.log('Student attendance arrays:', student.studentAttend);
+    console.log('Course index:', courseIndex, 'Total attendance arrays:', student.studentAttend.length);
+
+    if (!student.studentAttend || !Array.isArray(student.studentAttend)) {
+      console.error('Student attendance data is missing or not an array');
+      return res.status(400).json({ success: false, message: 'Student attendance data not found' });
+    }
+
+    if (courseIndex < 0 || courseIndex >= student.studentAttend.length) {
+      console.error('Invalid course index:', courseIndex, 'Available indices:', student.studentAttend.length);
       return res.status(400).json({ success: false, message: 'Invalid course index' });
     }
 
+    if (!student.studentAttend[courseIndex]) {
+      console.error('Attendance array not found for course index:', courseIndex);
+      // Initialize the attendance array if it doesn't exist
+      student.studentAttend[courseIndex] = new Array(14).fill(false);
+    }
+
     if (weekIndex < 0 || weekIndex >= 14) {
+      console.error('Invalid week index:', weekIndex);
       return res.status(400).json({ success: false, message: 'Week index must be between 0 and 13' });
     }
 
     student.studentAttend[courseIndex][weekIndex] = attended;
+    console.log('Updated attendance to:', attended);
     await student.save();
 
     res.json({ success: true, data: student });
   } catch (error) {
+    console.error('Error updating attendance:', error);
     res.status(500).json({ success: false, message: error.message });
   }
 };

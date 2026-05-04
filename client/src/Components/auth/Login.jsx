@@ -9,7 +9,7 @@ import { useAuthStandalone } from "../../hooks/useAuth";
 const DEMO = [
   {
     role: "Admin",
-    icon: "fa-crown",
+    icon: "fa-crown ",
     color: "#f59e0b",
     email: "admin@edugate.com",
     password: "admin123",
@@ -18,8 +18,8 @@ const DEMO = [
     role: "Professor",
     icon: "fa-chalkboard-user",
     color: "#60a5fa",
-    email: "sarah.johnson@edugate.edu",
-    password: "Professor123!",
+    email: "prof1@gmail.com",
+    password: "prof1@gmail.com",
   },
 ];
 
@@ -115,7 +115,7 @@ export const Login = ({ setAuth }) => {
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700;800&display=swap');
 
-        .login-root * { font-family: 'Sora', sans-serif; }
+        .login-root *:not(.fa):not(.fas):not(.far):not(.fab):not(.fa-solid):not(.fa-regular):not(.fa-brands) { font-family: 'Sora', sans-serif; }
 
         @keyframes float-slow  { 0%,100%{transform:translateY(0px) rotate(0deg)}   50%{transform:translateY(-18px) rotate(3deg)}  }
         @keyframes float-med   { 0%,100%{transform:translateY(0px) rotate(0deg)}   50%{transform:translateY(-12px) rotate(-2deg)} }
@@ -350,7 +350,7 @@ export const Login = ({ setAuth }) => {
                     </>
                   ) : (
                     <>
-                      <i className="fa-solid fa-right-to-bracket" /> Sign In
+                      <i className="fa-solid fa-right-to-bracket fa-user-tie" /> Sign In
                     </>
                   )}
                 </button>

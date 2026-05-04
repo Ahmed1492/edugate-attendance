@@ -92,8 +92,8 @@ Open http://localhost:3000/login
 - Password: `Admin123!`
 
 **Professor:**
-- Email: `sarah.johnson@edugate.edu`
-- Password: `Professor123!`
+- Email: `prof1@gmail.com`
+- Password: `prof1@gmail.com`
 
 **Student:**
 - Email: `johndoe@example.com`

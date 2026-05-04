@@ -92,6 +92,9 @@ export const professorAPI = {
   getById: (id) =>
     api.get(`/professors/${id}`),
 
+  getByAccountId: (accountId) =>
+    api.get(`/professors/account/${accountId}`),
+
   getActive: () =>
     api.get('/professors/active'),
 
@@ -134,11 +137,20 @@ export const studentAPI = {
   getById: (id) =>
     api.get(`/students/${id}`),
 
+  getByAccountId: (accountId) =>
+    api.get(`/students/account/${accountId}`),
+
+  create: (studentData) =>
+    api.post('/students', studentData),
+
   getCourses: (id) =>
     api.get(`/students/${id}/courses`),
 
   getByCourse: (courseCode) =>
     api.get(`/students/course/${courseCode}`),
+
+  getByCourseAndGroup: (courseCode, group) =>
+    api.get(`/students/course/${courseCode}/group/${group}`),
 
   addCourse: (id, course) =>
     api.post(`/students/${id}/courses`, course),

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { studentAccountAPI } from "../../services/api";
 
@@ -32,6 +33,7 @@ const DeleteModal = ({ account, onCancel, onConfirm }) => (
 );
 
 export const AdminStudentAccount = () => {
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -96,19 +98,19 @@ export const AdminStudentAccount = () => {
         />
       )}
 
-      <div className="t-header px-8 py-5 pt-20 bg-gray-800 text-white">
+      <div className="px-8 py-5 pt-20" style={{ background: "#eef2f7", borderBottom: "1px solid #dde3ed" }}>
         <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:mt-[4rem]">
           <div>
-            <p className="text-xs font-semibold text-blue-500 uppercase tracking-widest mb-1">
+            <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: "#2563eb" }}>
               Admin Panel
             </p>
-            <h1 className="text-2xl font-bold ">Student Accounts</h1>
+            <h1 className="text-2xl font-bold" style={{ color: "#0f172a" }}>Student Accounts</h1>
           </div>
-          <div className="px-4 py-2 rounded-xl flex items-center gap-2 bg-violet-500/10 border border-violet-500/20">
-            <span className="text-xs font-medium text-violet-300">
+          <div className="px-4 py-2 rounded-xl flex items-center gap-2" style={{ background: "#ede9fe", border: "1px solid #c4b5fd" }}>
+            <span className="text-xs font-medium" style={{ color: "#6d28d9" }}>
               Total Students
             </span>
-            <span className="text-sm font-bold text-violet-400">
+            <span className="text-sm font-bold" style={{ color: "#7c3aed" }}>
               {accounts.length}
             </span>
           </div>
@@ -139,17 +141,17 @@ export const AdminStudentAccount = () => {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="t-table-head bg-gray-800 text-gray-300">
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                  <tr style={{ background: "#f7f9fc", borderBottom: "1px solid #dde3ed" }}>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Name
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Username
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Email
                     </th>
-                    <th className="px-6 py-4 text-center text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Actions
                     </th>
                   </tr>
@@ -162,9 +164,12 @@ export const AdminStudentAccount = () => {
                           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
                             {acc.name?.[0]?.toUpperCase()}
                           </div>
-                          <span className="font-semibold  text-sm">
+                          <button
+                            onClick={() => navigate(`/admin/profile/${acc._id}`)}
+                            className="font-semibold text-sm text-blue-600 hover:text-blue-800 hover:underline transition-colors text-left"
+                          >
                             {acc.name}
-                          </span>
+                          </button>
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -176,12 +181,22 @@ export const AdminStudentAccount = () => {
                         <span className="text-sm ">{acc.email}</span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <button
-                          onClick={() => setToDelete(acc)}
-                          className="w-9 h-9 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
-                        >
-                          <i className="fa-solid fa-trash-can text-sm" />
-                        </button>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => navigate(`/admin/profile/${acc._id}`)}
+                            className="w-9 h-9 rounded-xl bg-blue-50 text-blue-500 hover:bg-blue-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
+                            title="View Profile"
+                          >
+                            <i className="fa-solid fa-eye text-sm" />
+                          </button>
+                          <button
+                            onClick={() => setToDelete(acc)}
+                            className="w-9 h-9 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
+                            title="Delete"
+                          >
+                            <i className="fa-solid fa-trash-can text-sm" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

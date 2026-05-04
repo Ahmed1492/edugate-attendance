@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { adminProfAccountAPI } from "../../services/api";
 
@@ -38,6 +39,7 @@ const DeleteModal = ({ account, onCancel, onConfirm }) => (
 );
 
 export const AdminProfessorsAccount = () => {
+  const navigate = useNavigate();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -177,9 +179,12 @@ export const AdminProfessorsAccount = () => {
                           <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
                             {acc.name?.[0]?.toUpperCase()}
                           </div>
-                          <span className="font-semibold  text-sm">
+                          <button
+                            onClick={() => navigate(`/admin/profile/${acc._id}`)}
+                            className="font-semibold text-sm text-blue-600 hover:text-blue-800 hover:underline transition-colors text-left"
+                          >
                             {acc.name}
-                          </span>
+                          </button>
                         </div>
                       </td>
                       <td className="px-6 py-4">

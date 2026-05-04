@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { studentAPI, studentAccountAPI } from "../../services/api";
 
@@ -144,6 +145,7 @@ export const AdminStudentList = () => {
   const [search, setSearch] = useState("");
   const [showAdd, setShowAdd] = useState(false);
   const [toDelete, setToDelete] = useState(null);
+  const navigate = useNavigate();
 
   const fetchStudents = async () => {
     try {
@@ -211,26 +213,27 @@ export const AdminStudentList = () => {
         />
       )}
 
-      <div className="t-header px-8 py-5 pt-20 bg-gray-800 text-white">
+      <div className="px-8 py-5 pt-20" style={{ background: "#eef2f7", borderBottom: "1px solid #dde3ed" }}>
         <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:mt-[4rem]">
           <div>
-            <p className="text-xs font-semibold text-violet-500 uppercase tracking-widest mb-1">
+            <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: "#7c3aed" }}>
               Admin Panel
             </p>
-            <h1 className="text-2xl font-bold ">Student List</h1>
+            <h1 className="text-2xl font-bold" style={{ color: "#0f172a" }}>Student List</h1>
           </div>
           <div className="flex items-center gap-3">
-            <div className="px-4 py-2 rounded-xl flex items-center gap-2 bg-violet-500/10 border border-violet-500/20">
-              <span className="text-xs font-medium text-violet-300">
+            <div className="px-4 py-2 rounded-xl flex items-center gap-2" style={{ background: "#ede9fe", border: "1px solid #c4b5fd" }}>
+              <span className="text-xs font-medium" style={{ color: "#6d28d9" }}>
                 Total Students
               </span>
-              <span className="text-sm font-bold text-violet-400">
+              <span className="text-sm font-bold" style={{ color: "#7c3aed" }}>
                 {students.length}
               </span>
             </div>
             <button
               onClick={() => setShowAdd(true)}
-              className="px-4 py-2 bg-blue-500 hover:bg-blue-400 text-white text-sm font-semibold rounded-xl transition-all flex items-center gap-2 border-none cursor-pointer"
+              className="px-4 py-2 text-white text-sm font-semibold rounded-xl transition-all flex items-center gap-2 border-none cursor-pointer"
+              style={{ background: "linear-gradient(135deg,#2563eb,#4f46e5)" }}
             >
               <i className="fa-solid fa-plus text-xs" /> Add Student
             </button>
@@ -262,17 +265,17 @@ export const AdminStudentList = () => {
             <div className="overflow-x-auto">
               <table className="w-full border-collapse">
                 <thead>
-                  <tr className="t-table-head bg-gray-800 text-gray-300">
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                  <tr style={{ background: "#f7f9fc", borderBottom: "1px solid #dde3ed" }}>
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Name
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Email
                     </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Phone
                     </th>
-                    <th className="px-6 py-4 text-center text-xs font-semibold text-gray-300 uppercase tracking-wider">
+                    <th className="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
                       Actions
                     </th>
                   </tr>
@@ -286,10 +289,16 @@ export const AdminStudentList = () => {
                             {std.studentname?.[0]?.toUpperCase()}
                           </div>
                           <div>
-                            <span className="font-semibold  text-sm block">
+                            <button
+                              onClick={() => {
+                                const accountId = typeof std.accountId === "object" ? std.accountId?._id : std.accountId;
+                                if (accountId) navigate(`/admin/profile/${accountId}`);
+                              }}
+                              className="font-semibold text-sm text-blue-600 hover:text-blue-800 hover:underline transition-colors text-left cursor-pointer border-none bg-transparent p-0"
+                            >
                               {std.studentname}
-                            </span>
-                            <span className="text-xs t-text-muted">
+                            </button>
+                            <span className="text-xs t-text-muted block">
                               ID: {std._id?.slice(-8).toUpperCase()}
                             </span>
                           </div>
@@ -306,12 +315,25 @@ export const AdminStudentList = () => {
                         </span>
                       </td>
                       <td className="px-6 py-4 text-center">
-                        <button
-                          onClick={() => setToDelete(std)}
-                          className="w-9 h-9 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
-                        >
-                          <i className="fa-solid fa-trash-can text-sm" />
-                        </button>
+                        <div className="flex items-center justify-center gap-2">
+                          <button
+                            onClick={() => {
+                              const accountId = typeof std.accountId === "object" ? std.accountId?._id : std.accountId;
+                              if (accountId) navigate(`/admin/profile/${accountId}`);
+                            }}
+                            className="w-9 h-9 rounded-xl bg-blue-50 text-blue-500 hover:bg-blue-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
+                            title="View Profile"
+                          >
+                            <i className="fa-solid fa-eye text-sm" />
+                          </button>
+                          <button
+                            onClick={() => setToDelete(std)}
+                            className="w-9 h-9 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
+                            title="Delete"
+                          >
+                            <i className="fa-solid fa-trash-can text-sm" />
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}

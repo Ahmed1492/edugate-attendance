@@ -16,18 +16,19 @@ export const AdminAddNewUserAccount = ({ setIsAddNewUserAccountMode, onAccountAd
   });
 
   const getUserData = (e) => {
-    const newObj = { ...newUserAccount };
-    let name = e.target.id;
-    let value = e.target.value;
-    newObj[name] = value;
-    setNewUserAccount(newObj);
+    const { id, value } = e.target;
+    setNewUserAccount(prev => ({
+      ...prev,
+      [id]: value
+    }));
   };
 
   const getUserRole = (e) => {
-    const newObj = { ...newUserAccount };
-    let value = e.target.value;
-    newObj.role = value;
-    setNewUserAccount(newObj);
+    const { value } = e.target;
+    setNewUserAccount(prev => ({
+      ...prev,
+      role: value
+    }));
   };
 
   const addNewUserAccountToSystem = async () => {
@@ -157,6 +158,7 @@ export const AdminAddNewUserAccount = ({ setIsAddNewUserAccountMode, onAccountAd
             onChange={getUserData}
             type="text"
             id="name"
+            value={newUserAccount.name}
             placeholder="Please Enter Your Name"
             disabled={loading}
           />
@@ -166,6 +168,7 @@ export const AdminAddNewUserAccount = ({ setIsAddNewUserAccountMode, onAccountAd
             onChange={getUserData}
             type="text"
             id="username"
+            value={newUserAccount.username}
             placeholder="Please Enter Username"
             disabled={loading}
           />
@@ -175,6 +178,7 @@ export const AdminAddNewUserAccount = ({ setIsAddNewUserAccountMode, onAccountAd
             onChange={getUserData}
             type="email"
             id="email"
+            value={newUserAccount.email}
             placeholder="Please Enter Your Email"
             disabled={loading}
           />
@@ -184,6 +188,7 @@ export const AdminAddNewUserAccount = ({ setIsAddNewUserAccountMode, onAccountAd
             onChange={getUserData}
             type="text"
             id="phoneNumber"
+            value={newUserAccount.phoneNumber}
             placeholder="Please Enter Your Phone Number"
             disabled={loading}
           />
@@ -193,6 +198,7 @@ export const AdminAddNewUserAccount = ({ setIsAddNewUserAccountMode, onAccountAd
             onChange={getUserData}
             type="password"
             id="password"
+            value={newUserAccount.password}
             placeholder="Please Enter Your Password"
             disabled={loading}
           />
@@ -202,8 +208,8 @@ export const AdminAddNewUserAccount = ({ setIsAddNewUserAccountMode, onAccountAd
             onChange={getUserRole}
             className="w-full py-3 px-4 bg-slate-900/90 text-[#f8fafc] border border-white/10 rounded-xl outline-none focus:border-violet-500/50 transition-colors cursor-pointer"
             id="role"
+            value={newUserAccount.role}
             disabled={loading}
-            defaultValue="Doctor"
           >
             {allRoles?.map((role, index) => (
               <option key={index} value={role} className="bg-slate-800 text-white">{role}</option>

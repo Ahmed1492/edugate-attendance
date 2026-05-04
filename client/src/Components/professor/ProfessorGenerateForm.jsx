@@ -39,7 +39,7 @@ export const ProfessorGenerateForm = ({
 
   return (
     <div className="fixed inset-0 z-[9999] bg-black/50 backdrop-blur-md flex justify-center items-center p-4">
-      <div className="w-full max-w-[26rem]  rounded-3xl shadow-2xl overflow-hidden">
+      <div className="w-full t-card max-w-[26rem]  rounded-3xl shadow-2xl overflow-hidden">
         {/* Colored top bar */}
         <div
           className="px-6 pt-6 pb-5 relative"

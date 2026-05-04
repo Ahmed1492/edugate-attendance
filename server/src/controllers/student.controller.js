@@ -96,3 +96,41 @@ export const getStudentsByCourse = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export const getStudentsByCourseAndGroup = async (req, res) => {
+  try {
+    const { courseCode, group } = req.params;
+    const students = await Student.find({
+      'courses.code': courseCode,
+      'courses.group': group
+    }).populate('accountId', 'name email phoneNumber');
+
+    res.json({ success: true, data: students });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const getStudentByAccountId = async (req, res) => {
+  try {
+    const { accountId } = req.params;
+    const student = await Student.findOne({ accountId }).populate('accountId', 'name email phoneNumber');
+    if (!student) {
+      return res.status(404).json({ success: false, message: 'Student not found' });
+    }
+    res.json({ success: true, data: student });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+export const createStudent = async (req, res) => {
+  try {
+    const student = new Student(req.body);
+    await student.save();
+    const populatedStudent = await Student.findById(student._id).populate('accountId', 'name email phoneNumber');
+    res.status(201).json({ success: true, data: populatedStudent });
+  } catch (error) {
+    res.status(400).json({ success: false, message: error.message });
+  }
+};

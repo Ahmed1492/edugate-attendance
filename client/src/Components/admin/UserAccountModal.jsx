@@ -29,6 +29,27 @@ export const UserAccountButton = () => {
   );
 };
 
+// ── Field Component (moved outside to prevent recreation) ──────────────────
+const Field = ({ id, label, type = "text", placeholder, value, onChange, disabled }) => (
+  <div>
+    <label
+      className="block text-xs font-semibold t-text-muted mb-1.5"
+      htmlFor={id}
+    >
+      {label}
+    </label>
+    <input
+      id={id}
+      type={type}
+      placeholder={placeholder}
+      value={value}
+      onChange={onChange}
+      disabled={disabled}
+      className="w-full py-2.5 px-3.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted"
+    />
+  </div>
+);
+
 // ── Modal ──────────────────────────────────────────────────────────────────
 export const UserAccountModal = ({ onClose, onAccountAdded }) => {
   const [loading, setLoading] = useState(false);
@@ -127,25 +148,6 @@ export const UserAccountModal = ({ onClose, onAccountAdded }) => {
     }
   };
 
-  const Field = ({ id, label, type = "text", placeholder }) => (
-    <div>
-      <label
-        className="block text-xs font-semibold t-text-muted mb-1.5"
-        htmlFor={id}
-      >
-        {label}
-      </label>
-      <input
-        id={id}
-        type={type}
-        placeholder={placeholder}
-        onChange={update}
-        disabled={loading}
-        className="w-full py-2.5 px-3.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted"
-      />
-    </div>
-  );
-
   return (
     <div className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-sm flex justify-center items-center p-4">
       <div className="w-[26rem]  rounded-lg t-card shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
@@ -165,22 +167,49 @@ export const UserAccountModal = ({ onClose, onAccountAdded }) => {
         </div>
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-          <Field id="name" label="Full Name" placeholder="Enter full name" />
+          <Field 
+            id="name" 
+            label="Full Name" 
+            placeholder="Enter full name"
+            value={form.name}
+            onChange={update}
+            disabled={loading}
+          />
           <div className="grid grid-cols-2 gap-3">
-            <Field id="username" label="Username" placeholder="username" />
-            <Field id="phoneNumber" label="Phone" placeholder="01XXXXXXXXX" />
+            <Field 
+              id="username" 
+              label="Username" 
+              placeholder="username"
+              value={form.username}
+              onChange={update}
+              disabled={loading}
+            />
+            <Field 
+              id="phoneNumber" 
+              label="Phone" 
+              placeholder="01XXXXXXXXX"
+              value={form.phoneNumber}
+              onChange={update}
+              disabled={loading}
+            />
           </div>
           <Field
             id="email"
             label="Email"
             type="email"
             placeholder="user@edugate.com"
+            value={form.email}
+            onChange={update}
+            disabled={loading}
           />
           <Field
             id="password"
             label="Password"
             type="password"
             placeholder="Min 6 characters"
+            value={form.password}
+            onChange={update}
+            disabled={loading}
           />
 
           <div>

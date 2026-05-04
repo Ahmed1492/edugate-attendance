@@ -108,4 +108,4 @@ Update `REACT_APP_API_URL` in Vercel project settings to point to your live serv
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin@edugate.com | admin123 |
-| Professor | sarah.johnson@edugate.edu | Professor123! |
+| Professor | prof1@gmail.com| prof1@gmail.com |

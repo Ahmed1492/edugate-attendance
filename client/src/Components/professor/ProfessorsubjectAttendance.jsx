@@ -3,178 +3,107 @@ import "slick-carousel/slick/slick.css";
 import "slick-carousel/slick/slick-theme.css";
 import { Link } from "react-router-dom";
 
-const COURSE_COLORS = [
-  {
-    bg: "bg-gradient-to-br from-blue-100 to-blue-200",
-    icon: "bg-blue-500",
-    text: "text-blue-700",
-    badge: "bg-blue-100 text-blue-600",
-    hover: "hover:border-blue-300",
-  },
-  {
-    bg: "bg-gradient-to-br from-violet-100 to-purple-200",
-    icon: "bg-violet-500",
-    text: "text-violet-700",
-    badge: "bg-violet-100 text-violet-600",
-    hover: "hover:border-violet-300",
-  },
-  {
-    bg: "bg-gradient-to-br from-emerald-100 to-teal-200",
-    icon: "bg-emerald-500",
-    text: "text-emerald-700",
-    badge: "bg-emerald-100 text-emerald-600",
-    hover: "hover:border-emerald-300",
-  },
-  {
-    bg: "bg-gradient-to-br from-amber-100 to-orange-200",
-    icon: "bg-amber-500",
-    text: "text-amber-700",
-    badge: "bg-amber-100 text-amber-600",
-    hover: "hover:border-amber-300",
-  },
-  {
-    bg: "bg-gradient-to-br from-rose-100 to-pink-200",
-    icon: "bg-rose-500",
-    text: "text-rose-700",
-    badge: "bg-rose-100 text-rose-600",
-    hover: "hover:border-rose-300",
-  },
+const COLORS = [
+  { from: "#2563eb", to: "#4f46e5", bg: "#eff6ff", text: "#1d4ed8", badge: "#dbeafe", badgeText: "#1e40af" },
+  { from: "#7c3aed", to: "#6366f1", bg: "#f5f3ff", text: "#6d28d9", badge: "#ede9fe", badgeText: "#5b21b6" },
+  { from: "#059669", to: "#0ea5e9", bg: "#ecfdf5", text: "#047857", badge: "#d1fae5", badgeText: "#065f46" },
+  { from: "#d97706", to: "#ef4444", bg: "#fffbeb", text: "#b45309", badge: "#fef3c7", badgeText: "#92400e" },
+  { from: "#db2777", to: "#7c3aed", bg: "#fdf2f8", text: "#be185d", badge: "#fce7f3", badgeText: "#9d174d" },
 ];
 
-export const ProfessorsubjectAttendance = ({
-  setStudentAttendanceCourse,
-  currentProfessor,
-}) => {
+export const ProfessorsubjectAttendance = ({ setStudentAttendanceCourse, currentProfessor }) => {
   const courseCount = currentProfessor?.courses?.length || 0;
 
   const settings = {
     dots: true,
-    speed: 500,
-    slidesToShow: Math.min(3, courseCount) || 1,
+    speed: 400,
+    slidesToShow: 3,
     slidesToScroll: 1,
-    infinite: courseCount > 3,
+    infinite: false,
     autoplay: false,
+    centerMode: false,
     responsive: [
-      {
-        breakpoint: 1400,
-        settings: {
-          slidesToShow: Math.min(2, courseCount) || 1,
-          infinite: courseCount > 2,
-        },
-      },
-      {
-        breakpoint: 768,
-        settings: { slidesToShow: 1, infinite: courseCount > 1 },
-      },
+      { breakpoint: 1200, settings: { slidesToShow: 3, centerMode: false } },
+      { breakpoint: 768,  settings: { slidesToShow: 2, centerMode: false } },
+      { breakpoint: 480,  settings: { slidesToShow: 1, centerMode: false } },
     ],
   };
 
-  return (
-    <div className="p-6">
-      <style>{`
-        .prof-slider .slick-list { margin: 0 !important; padding: 0 !important; overflow: visible; }
-        .prof-slider .slick-track { display: flex !important; gap: 12px; }
-        .prof-slider .slick-slide { height: inherit !important; }
-        .prof-slider .slick-slide > div { height: 100%; }
-        .prof-slider .slick-dots { bottom: -28px; }
-        .prof-slider .slick-dots li button:before { color: #93c5fd; font-size: 7px; }
-        .prof-slider .slick-dots li.slick-active button:before { color: #2563eb; }
-      `}</style>
-
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h3 className="text-xl font-bold  leading-tight">Your Subjects</h3>
-          <p className="t-text-muted text-sm mt-0.5">
-            Click a subject to manage attendance
-          </p>
-        </div>
-        {courseCount > 0 && (
-          <div
-            className="px-3 py-1.5 rounded-xl flex items-center gap-1.5"
-            style={{
-              background: "rgba(37,99,235,0.08)",
-              border: "1px solid rgba(37,99,235,0.15)",
-            }}
-          >
-            <i className="fa-solid fa-book text-xs text-blue-500" />
-            <span className="text-xs font-bold text-blue-500">
-              {courseCount}
-            </span>
-          </div>
-        )}
+  if (courseCount === 0) return (
+    <div className="flex flex-col items-center justify-center py-16 gap-4">
+      <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
+        style={{ background: "#eff6ff", border: "1px solid #dbeafe" }}>
+        <i className="fa-solid fa-book-open text-2xl text-blue-500" />
       </div>
+      <div className="text-center">
+        <p className="text-sm font-semibold" style={{ color: "#0f172a" }}>No subjects assigned yet</p>
+        <p className="text-xs mt-1" style={{ color: "#8a99b0" }}>Your courses will appear here once assigned</p>
+      </div>
+    </div>
+  );
 
-      {courseCount === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 gap-4">
-          <div className="w-16 h-16 rounded-lg t-card bg-gradient-to-br from-blue-100 to-blue-200 flex items-center justify-center">
-            <i className="fa-solid fa-book-open text-2xl text-blue-400" />
-          </div>
-          <div className="text-center">
-            <p className="text-sm font-semibold ">No subjects assigned yet</p>
-            <p className="text-xs t-text-muted mt-1">
-              Your courses will appear here once assigned
-            </p>
-          </div>
-        </div>
-      ) : (
-        <div className="prof-slider pb-8">
-          <Slider key={courseCount} {...settings}>
-            {currentProfessor.courses.map((course, index) => {
-              const color = COURSE_COLORS[index % COURSE_COLORS.length];
-              return (
-                <div key={index} style={{ height: "100%" }}>
-                  <Link
-                    onClick={() => setStudentAttendanceCourse(course)}
-                    to={`/prof/Attendance/${encodeURIComponent(course.coursename)}/${encodeURIComponent(course.group)}`}
-                    className={`flex flex-col rounded-lg t-card no-underline group transition-all duration-200 hover:shadow-lg hover:-translate-y-1 overflow-hidden t-border ${color.hover} h-full`}
-                  >
-                    {/* Colored top band */}
-                    <div className={`${color.bg} px-5 pt-5 pb-4 flex-1`}>
-                      <div className="flex items-start justify-between mb-3">
-                        <div
-                          className={`w-9 h-9 rounded-xl ${color.icon} flex items-center justify-center flex-shrink-0`}
-                        >
-                          <i className="fa-solid fa-book text-white text-xs" />
-                        </div>
-                        <span
-                          className={`text-[10px] font-bold px-2.5 py-1 rounded-full ${color.badge}`}
-                        >
-                          {course.group}
-                        </span>
+  return (
+    <>
+      <style>{`
+        .prof-att .slick-dots { bottom: -32px; }
+        .prof-att .slick-dots li button:before { color: #dde3ed; font-size: 7px; }
+        .prof-att .slick-dots li.slick-active button:before { color: #2563eb; }
+        .prof-att .slick-track { display: flex !important; gap: 16px; margin-left: 0 !important; }
+        .prof-att .slick-slide { height: inherit !important; }
+        .prof-att .slick-slide > div { height: 100%; }
+        .prof-att .slick-prev, .prof-att .slick-next { display: none !important; }
+      `}</style>
+      <div className="prof-att pb-10">
+        <Slider key={courseCount} {...settings}>
+          {currentProfessor.courses.map((course, i) => {
+            const c = COLORS[i % COLORS.length];
+            return (
+              <div key={i} style={{ height: "100%" }}>
+                <Link
+                  onClick={() => setStudentAttendanceCourse(course)}
+                  to={`/prof/Attendance/${encodeURIComponent(course.coursename)}/${encodeURIComponent(course.group)}`}
+                  className="flex flex-col no-underline group h-full mx-2 rounded-2xl overflow-hidden transition-all duration-200 hover:-translate-y-1 hover:shadow-lg"
+                  style={{ background: "#ffffff", border: "1px solid #dde3ed", minHeight: "160px" }}>
+
+                  {/* Top color strip */}
+                  <div className="h-1.5 w-full flex-shrink-0"
+                    style={{ background: `linear-gradient(90deg,${c.from},${c.to})` }} />
+
+                  <div className="flex flex-col flex-1 p-5 gap-3">
+                    {/* Icon + group */}
+                    <div className="flex items-start justify-between">
+                      <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
+                        style={{ background: `linear-gradient(135deg,${c.from},${c.to})` }}>
+                        <i className="fa-solid fa-book text-white text-sm" />
                       </div>
-                      <h4
-                        className={`text-sm font-bold leading-tight line-clamp-2 ${color.text}`}
-                      >
-                        {course.coursename}
-                      </h4>
-                      {course.code && (
-                        <p
-                          className={`text-[10px] font-mono mt-1 opacity-60 font-semibold ${color.text}`}
-                        >
-                          {course.code}
-                        </p>
-                      )}
+                      <span className="text-[10px] font-bold px-2.5 py-1 rounded-full"
+                        style={{ background: c.badge, color: c.badgeText }}>
+                        {course.group}
+                      </span>
                     </div>
 
-                    {/* Bottom strip */}
-                    <div className=" px-5 py-3 flex items-center justify-between flex-shrink-0">
-                      <span className="text-xs font-semibold t-text-muted">
-                        View Attendance
-                      </span>
-                      <div
-                        className={`w-6 h-6 rounded-lg t-card ${color.icon} flex items-center justify-center group-hover:scale-110 transition-transform`}
-                      >
+                    {/* Name */}
+                    <div className="flex-1">
+                      <h4 className="text-sm font-bold leading-tight line-clamp-2" style={{ color: "#0f172a" }}>{course.coursename}</h4>
+                      {course.code && <p className="text-[10px] font-mono mt-1" style={{ color: "#8a99b0" }}>{course.code}</p>}
+                    </div>
+
+                    {/* CTA */}
+                    <div className="flex items-center justify-between pt-2"
+                      style={{ borderTop: "1px solid #eef2f7" }}>
+                      <span className="text-xs font-medium" style={{ color: "#8a99b0" }}>View Attendance</span>
+                      <div className="w-7 h-7 rounded-lg flex items-center justify-center group-hover:scale-110 transition-transform"
+                        style={{ background: `linear-gradient(135deg,${c.from},${c.to})` }}>
                         <i className="fa-solid fa-arrow-right text-white text-[9px]" />
                       </div>
                     </div>
-                  </Link>
-                </div>
-              );
-            })}
-          </Slider>
-        </div>
-      )}
-    </div>
+                  </div>
+                </Link>
+              </div>
+            );
+          })}
+        </Slider>
+      </div>
+    </>
   );
 };

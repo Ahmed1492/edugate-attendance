@@ -102,3 +102,16 @@ export const getInactiveProfessors = async (req, res) => {
     res.status(500).json({ success: false, message: error.message });
   }
 };
+
+export const getProfessorByAccountId = async (req, res) => {
+  try {
+    const { accountId } = req.params;
+    const professor = await Professor.findOne({ accountId }).populate('accountId', 'name email phoneNumber');
+    if (!professor) {
+      return res.status(404).json({ success: false, message: 'Professor not found' });
+    }
+    res.json({ success: true, data: professor });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
