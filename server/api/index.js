@@ -15,26 +15,40 @@ const app = express();
 // Connect to MongoDB (cached for serverless)
 connectDB();
 
+const ALLOWED_ORIGINS = [
+  'http://localhost:3000',
+  'http://localhost:3001',
+  'https://edugate-attendance.vercel.app',
+  process.env.CLIENT_URL,
+].filter(Boolean);
+
 // CORS — allow all Vercel deployments + localhost
 app.use(cors({
   origin: (origin, callback) => {
-    // Allow no-origin requests (Postman, mobile, etc.)
+    // Allow no-origin requests (Postman, server-to-server, etc.)
     if (!origin) return callback(null, true);
-
-    const allowed = [
-      'http://localhost:3000',
-      'http://localhost:3001',
-      'https://edugate-attendance.vercel.app',
-      process.env.CLIENT_URL,
-    ].filter(Boolean);
-
-    if (allowed.includes(origin) || origin.endsWith('.vercel.app')) {
+    if (ALLOWED_ORIGINS.includes(origin) || origin.endsWith('.vercel.app')) {
       return callback(null, true);
     }
-
     return callback(new Error(`CORS: origin ${origin} not allowed`));
   },
   credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
+}));
+
+// Explicitly handle OPTIONS preflight for all routes
+app.options('*', cors({
+  origin: (origin, callback) => {
+    if (!origin) return callback(null, true);
+    if (ALLOWED_ORIGINS.includes(origin) || origin.endsWith('.vercel.app')) {
+      return callback(null, true);
+    }
+    return callback(new Error(`CORS: origin ${origin} not allowed`));
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With'],
 }));
 
 app.use(express.json());
