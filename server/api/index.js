@@ -1,3 +1,4 @@
+import '../loadEnv.js';
 import express from 'express';
 import cors from 'cors';
 import connectDB from '../db/connection.js';
@@ -21,7 +22,8 @@ app.use(cors({
     if (!origin) return callback(null, true);
 
     const allowed = [
-      'http://localhost:3001cd',
+      'http://localhost:3000',
+      'http://localhost:3001',
       'https://edugate-attendance.vercel.app',
       process.env.CLIENT_URL,
     ].filter(Boolean);
@@ -53,17 +55,36 @@ app.get('/', (req, res) => {
 });
 
 // Health check
-app.get('/api/health', (req, res) => {
-  res.json({
-    status: 'OK',
-    message: 'EduGate API is running',
-    env: {
-      node_env: process.env.NODE_ENV,
-      has_mongo: !!process.env.MONGODB_URI,
-      has_jwt: !!process.env.JWT_SECRET,
-      has_client_url: !!process.env.CLIENT_URL,
-    }
-  });
+app.get('/api/health', async (req, res) => {
+  try {
+    // Test database connection
+    await connectDB();
+
+    res.json({
+      status: 'OK',
+      message: 'EduGate API is running',
+      timestamp: new Date().toISOString(),
+      env: {
+        node_env: process.env.NODE_ENV,
+        has_mongo: !!process.env.MONGODB_URI,
+        has_jwt: !!process.env.JWT_SECRET,
+        has_client_url: !!process.env.CLIENT_URL,
+        mongo_uri_preview: process.env.MONGODB_URI ? process.env.MONGODB_URI.substring(0, 20) + '...' : 'NOT_SET'
+      }
+    });
+  } catch (error) {
+    res.status(500).json({
+      status: 'ERROR',
+      message: 'Health check failed',
+      error: error.message,
+      env: {
+        node_env: process.env.NODE_ENV,
+        has_mongo: !!process.env.MONGODB_URI,
+        has_jwt: !!process.env.JWT_SECRET,
+        has_client_url: !!process.env.CLIENT_URL,
+      }
+    });
+  }
 });
 
 // Error handler
