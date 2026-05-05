@@ -39,6 +39,32 @@
     --accent-hover: #1d4ed8;
   }
 
+
+  .instruction-scrollbar {
+  /* Firefox */
+  scrollbar-width: thin;
+  scrollbar-color: #4a90e2 #1e1e2e;
+}
+
+/* Chrome, Edge, Safari */
+.instruction-scrollbar::-webkit-scrollbar {
+  width: 6px;
+}
+
+.instruction-scrollbar::-webkit-scrollbar-track {
+  background: #1e1e2e;
+  border-radius: 10px;
+}
+
+.instruction-scrollbar::-webkit-scrollbar-thumb {
+  background: #4a90e2;
+  border-radius: 10px;
+}
+
+.instruction-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: #6aaaf5;
+}
+
   .dark {
     /* Deep navy dark — rich and premium */
     --bg-page: #080e1a;
@@ -444,3 +470,7 @@ input:-webkit-autofill:focus {
   transition-duration: 0.15s;
   transition-timing-function: ease;
 }
+
+/* Drag-scroll courses row — hide scrollbar completely */
+.courses-drag::-webkit-scrollbar { display: none; }
+.courses-drag { -ms-overflow-style: none; scrollbar-width: none; }

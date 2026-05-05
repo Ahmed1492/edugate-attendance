@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
+import InstructionNote from "../shared/InstructionNote";
 
 const COLORS = ["#2563eb","#7c3aed","#059669","#d97706","#db2777"];
 
@@ -41,6 +42,19 @@ export const ProfessorAttendancePage = () => {
   </p>
 
 </div>
+
+      {/* Instructions */}
+      <InstructionNote
+        title="Attendance Management Guide"
+        instructions={[
+          "Select a course to view detailed attendance records",
+          "Navigate through different courses to track student participation",
+          "Monitor attendance patterns and identify trends",
+          "Use this data for grading and performance evaluation"
+        ]}
+        icon="fas fa-clipboard-check"
+      />
+
       {courseCount === 0 ? (
         <div className="flex flex-col items-center justify-center py-20 gap-4">
           <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>

@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useOutletContext, useNavigate } from "react-router-dom";
 import { professorAPI, courseAPI } from "../../services/api";
 import Swal from "sweetalert2";
+import InstructionNote from "../shared/InstructionNote";
 
 const COLORS = ["#2563eb","#7c3aed","#059669","#d97706","#db2777"];
 
@@ -204,6 +205,18 @@ export const ProfessorSubjectsPage = () => {
 </div>
   </div>
 </div>
+
+      {/* Instructions */}
+      <InstructionNote
+        title="Subject Management Guide"
+        instructions={[
+          "View all your assigned courses below",
+          "Use pagination to navigate through multiple pages",
+          "Click 'Add Course' to assign new courses to your profile",
+          "Click 'Remove' to unassign courses from your teaching schedule"
+        ]}
+        icon="fas fa-book"
+      />
 
       {/* ── Subjects Grid with Pagination ── */}
 <div className="space-y-6">

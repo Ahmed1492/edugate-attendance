@@ -1,11 +1,19 @@
 import React, { useEffect, useState } from "react";
 import { professorAPI } from "../../services/api";
 import Swal from "sweetalert2";
+import InstructionNote from "../shared/InstructionNote";
 
 export const AdminProfessorStatus = () => {
   const [professors, setProfessors] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState("asc");
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("asc"); }
+  };
 
   const fetchProfessors = async () => {
     try {
@@ -46,14 +54,18 @@ export const AdminProfessorStatus = () => {
     fetchProfessors();
   }, []);
 
-  const filtered = professors.filter((p) => {
-    const q = search.toLowerCase();
-    return (
-      !q ||
-      p.name?.toLowerCase().includes(q) ||
-      p.accountId?.email?.toLowerCase().includes(q)
-    );
-  });
+  const filtered = professors
+    .filter((p) => {
+      const q = search.toLowerCase();
+      return (!q || p.name?.toLowerCase().includes(q) || p.accountId?.email?.toLowerCase().includes(q));
+    })
+    .sort((a, b) => {
+      const valA = sortKey === "name" ? (a.name?.toLowerCase() || "") : new Date(a.createdAt || 0);
+      const valB = sortKey === "name" ? (b.name?.toLowerCase() || "") : new Date(b.createdAt || 0);
+      if (valA < valB) return sortDir === "asc" ? -1 : 1;
+      if (valA > valB) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
 
   const active = professors.filter((p) => p.isActive).length;
   const inactive = professors.length - active;
@@ -96,17 +108,38 @@ export const AdminProfessorStatus = () => {
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-8 flex flex-col flex-1">
+      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col">
+        <InstructionNote
+          title="Professor Status Management"
+          instructions={[
+            "View all professors and their active/inactive status below",
+            "Use the search bar to filter by name or email",
+            "Click the status toggle to activate or deactivate professors",
+            "Active professors can access the system and manage courses"
+          ]}
+          icon="fas fa-toggle-on"
+        />
+      </div>
+
+      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col flex-1">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <p className="text-sm t-text-muted">{filtered.length} professors</p>
-          <div className="relative">
-            <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-text-muted text-sm pointer-events-none" />
-            <input
-              onChange={(e) => setSearch(e.target.value)}
-              type="text"
-              placeholder="Search by name or email..."
-              className="w-full md:w-80 pl-10 pr-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted"
-            />
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
+              {[{ key: "name", label: "Name", icon: "fa-arrow-down-a-z" }, { key: "date", label: "Date", icon: "fa-calendar" }].map(({ key, label, icon }) => (
+                <button key={key} onClick={() => toggleSort(key)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
+                  style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
+                  <i className={`fa-solid ${icon} text-[10px]`} />
+                  {label}
+                  {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-text-muted text-sm pointer-events-none" />
+              <input onChange={(e) => setSearch(e.target.value)} type="text" placeholder="Search by name or email..."
+                className="w-full md:w-72 pl-10 pr-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted" />
+            </div>
           </div>
         </div>
 

@@ -1,6 +1,7 @@
 import React from "react";
 import { useOutletContext, Link } from "react-router-dom";
 import CoverImage from "../../images/LoginBackGround.png";
+import InstructionNote from "../shared/InstructionNote";
 
 export const ProfessorDashboard = () => {
   const { prof, courseCount } = useOutletContext();
@@ -54,6 +55,17 @@ export const ProfessorDashboard = () => {
 
 </div>
 
+      {/* Instructions */}
+      <InstructionNote
+        title="Professor Dashboard Guide"
+        instructions={[
+          "Use Quick Access cards to navigate to main features",
+          "Generate QR codes for attendance sessions",
+          "View and manage your assigned subjects",
+          "Monitor attendance reports and analytics"
+        ]}
+        icon="fas fa-chalkboard-teacher"
+      />
 
       {/* ── Quick links ── */}
       <div>

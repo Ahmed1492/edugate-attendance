@@ -5,18 +5,33 @@ import { CourseManager } from "../admin/CourseManager";
 import { UserAccountButton } from "./UserAccountModal";
 import { GroupsModal } from "./GroupsModal";
 import authService from "../../services/authService";
+import InstructionNote from "../shared/InstructionNote";
 
 export const AdminDashboard = () => {
   const currentUser = authService.getCurrentUser();
   const [showGroups, setShowGroups] = useState(false);
 
   return (
-    <div className="xl:h-screen t-page flex flex-col p-5a gap-4 overflow-hidden px-8 md:px-16 lg:px-16 2xl:px-64 py-10 ">
+    <div className="xl:h-screena t-page flex flex-col p-5a gap-4 overflow-hidden px-8 md:px-16 lg:px-16 2xl:px-64 pb-4 ">
       {showGroups && <GroupsModal onClose={() => setShowGroups(false)} />}
 
       {/* Header */}
       <div className="flex-shrink-0">
         <AdminHeader decodedToken={currentUser} />
+      </div>
+
+      {/* Instructions */}
+      <div className="flex-shrink-0">
+        <InstructionNote
+          title="Admin Dashboard Guide"
+          instructions={[
+            "View and manage all courses in the main panel",
+            "Add or remove courses using the Course Manager",
+            "Create and manage user accounts in User Accounts section",
+            "Organize students into groups for better management"
+          ]}
+          icon="fas fa-tachometer-alt"
+        />
       </div>
 
       {/* Main content */}

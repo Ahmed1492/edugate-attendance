@@ -2,6 +2,7 @@ import React from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuthStandalone } from "../../hooks/useAuth";
 import Swal from "sweetalert2";
+import InstructionNote from "../shared/InstructionNote";
 
 const LogoutButton = ({ className = "", showText = true }) => {
   const navigate = useNavigate();

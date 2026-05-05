@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { AssignCourseModal, RemoveCourseModal } from "./ProfessorCourseModal";
 import { professorAPI } from "../../services/api";
 import Swal from "sweetalert2";
+import InstructionNote from "../shared/InstructionNote";
 
 export const ProfessorCourses = ({ onManageGroups }) => {
   const [professors, setProfessors] = useState([]);
@@ -9,6 +10,13 @@ export const ProfessorCourses = ({ onManageGroups }) => {
   const [assignTarget, setAssignTarget] = useState(null);
   const [removeTarget, setRemoveTarget] = useState(null);
   const [search, setSearch] = useState("");
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState("asc");
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("asc"); }
+  };
 
   const fetchProfessors = async () => {
     try {
@@ -48,9 +56,15 @@ export const ProfessorCourses = ({ onManageGroups }) => {
     fetchProfessors();
   }, []);
 
-  const filtered = professors.filter(
-    (p) => !search || p.name?.toLowerCase().includes(search.toLowerCase()),
-  );
+  const filtered = professors
+    .filter((p) => !search || p.name?.toLowerCase().includes(search.toLowerCase()))
+    .sort((a, b) => {
+      const valA = sortKey === "name" ? (a.name?.toLowerCase() || "") : new Date(a.createdAt || 0);
+      const valB = sortKey === "name" ? (b.name?.toLowerCase() || "") : new Date(b.createdAt || 0);
+      if (valA < valB) return sortDir === "asc" ? -1 : 1;
+      if (valA > valB) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
 
   return (
     <>
@@ -96,6 +110,16 @@ export const ProfessorCourses = ({ onManageGroups }) => {
               className="pl-8 pr-4 py-1.5 t-input rounded-lg t-card text-xs outline-none focus:border-blue-300 transition-all placeholder:t-text-muted w-44"
             />
           </div>
+          {/* Sort */}
+          <div className="flex items-center gap-0.5 p-0.5 rounded-lg" style={{ background: "rgba(255,255,255,0.1)", border: "1px solid rgba(255,255,255,0.15)" }}>
+            {[{ key: "name", icon: "fa-arrow-down-a-z", title: "Sort by name" }, { key: "date", icon: "fa-calendar", title: "Sort by date" }].map(({ key, icon, title }) => (
+              <button key={key} onClick={() => toggleSort(key)} title={title}
+                className="w-6 h-6 flex items-center justify-center rounded cursor-pointer border-none transition-all"
+                style={{ background: sortKey === key ? "rgba(255,255,255,0.2)" : "transparent", color: sortKey === key ? "#fff" : "rgba(255,255,255,0.4)" }}>
+                <i className={`fa-solid ${sortKey === key ? `fa-arrow-${sortDir === "asc" ? "up" : "down"}` : icon} text-[9px]`} />
+              </button>
+            ))}
+          </div>
           <button
             onClick={fetchProfessors}
             className="w-7 h-7 flex items-center justify-center rounded-lg t-card t-icon-btn transition-all cursor-pointer"
@@ -107,8 +131,20 @@ export const ProfessorCourses = ({ onManageGroups }) => {
         </div>
       </div>
 
+      {/* Instructions */}
+      {/* <InstructionNote
+        title="Professor Courses Management"
+        instructions={[
+          "View all active professors and their assigned courses",
+          "Use search bar to filter professors by name",
+          "Click 'Assign Course' to add courses to professors",
+          "Click 'Remove' to unassign courses from professors"
+        ]}
+        icon="fas fa-chalkboard-user"
+      /> */}
+
       {/* Table */}
-      <div className="flex-1 overflow-y-auto min-h-0 bg-white shadow-sm">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden min-h-0 bg-white shadow-sm">
         {loading && professors.length === 0 ? (
           <div className="flex items-center justify-center h-full">
             <div className="w-6 h-6 border-2 border-blue-200 border-t-blue-500 rounded-full animate-spin" />
@@ -147,12 +183,32 @@ export const ProfessorCourses = ({ onManageGroups }) => {
                     </div>
                   </td>
                   <td className="px-5 py-3.5">
-                    <div className="flex flex-wrap gap-1.5">
+                    <div
+                      className="flex gap-1.5 overflow-x-auto courses-drag"
+                      style={{ maxWidth: "19rem", cursor: "grab", scrollbarWidth: "none", msOverflowStyle: "none" }}
+                      onMouseDown={e => {
+                        const el = e.currentTarget;
+                        el.style.cursor = "grabbing";
+                        el.dataset.dragging = "1";
+                        el.dataset.startX = e.pageX - el.offsetLeft;
+                        el.dataset.scrollLeft = el.scrollLeft;
+                      }}
+                      onMouseMove={e => {
+                        const el = e.currentTarget;
+                        if (el.dataset.dragging !== "1") return;
+                        e.preventDefault();
+                        const x = e.pageX - el.offsetLeft;
+                        const walk = (x - Number(el.dataset.startX)) * 1.2;
+                        el.scrollLeft = Number(el.dataset.scrollLeft) - walk;
+                      }}
+                      onMouseUp={e => { e.currentTarget.style.cursor = "grab"; e.currentTarget.dataset.dragging = "0"; }}
+                      onMouseLeave={e => { e.currentTarget.style.cursor = "grab"; e.currentTarget.dataset.dragging = "0"; }}
+                    >
                       {prof.courses?.length > 0 ? (
                         prof.courses.map((c, idx) => (
                           <span
                             key={idx}
-                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 border border-blue-100 rounded-lg t-card text-xs font-medium text-blue-600"
+                            className="inline-flex items-center gap-1 px-2.5 py-1 bg-blue-50 border border-blue-100 rounded-lg text-xs font-medium text-blue-600 flex-shrink-0 select-none"
                           >
                             {c.coursename}
                             <span className="text-blue-300">·</span>
@@ -160,7 +216,7 @@ export const ProfessorCourses = ({ onManageGroups }) => {
                           </span>
                         ))
                       ) : (
-                        <span className="text-xs t-text-muted italic">
+                        <span className="text-xs t-text-muted italic select-none">
                           No courses added
                         </span>
                       )}

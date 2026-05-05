@@ -239,6 +239,9 @@ export const Login = ({ setAuth }) => {
               </p>
             </div>
 
+            {/* How to Use Guide */}
+           
+
             {/* Card */}
             <div className="glass-card rounded-3xl p-7 slide-up-3">
               <form onSubmit={handleSubmit} className="flex flex-col gap-5">
@@ -495,23 +498,103 @@ export const Login = ({ setAuth }) => {
           {/* Content */}
           <div className="relative z-10 flex flex-col items-center gap-10 px-16 w-full">
             {/* Image */}
-            <div className="float-slow w-full max-w-[400px] relative">
+            <div className="float-slowa w-full max-w-[400px] relative">
               {/* Glow under image */}
-              <div
-                className="absolute -bottom-8 left-1/2 -translate-x-1/2 w-3/4 h-16 rounded-full"
-                style={{
-                  background: "rgba(59,130,246,0.25)",
-                  filter: "blur(24px)",
-                }}
-              />
-              <img
-                src={LoginImage}
-                alt="EduGate"
-                className="w-full h-auto object-contain relative z-10"
-                style={{
-                  filter: "drop-shadow(0 24px 48px rgba(59,130,246,0.25))",
-                }}
-              />
+           <div className="mb-6 slide-up-2">
+              <div className="rounded-2xl overflow-hidden" style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                {/* Header */}
+                <button
+                  type="button"
+                  onClick={() => setShowDemo(p => !p)}
+                  className="w-full flex items-center justify-between px-4 py-3 cursor-pointer border-none bg-transparent"
+                >
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-6 h-6 rounded-lg flex items-center justify-center" style={{ background: "rgba(16,185,129,0.15)", border: "1px solid rgba(16,185,129,0.25)" }}>
+                      <i className="fa-solid fa-circle-info text-[10px]" style={{ color: "#34d399" }} />
+                    </div>
+                    <span className="text-xs font-semibold tracking-wide" style={{ color: "rgba(255,255,255,0.6)" }}>How to Use EduGate System</span>
+                  </div>
+                  <i className={`fa-solid fa-chevron-${showDemo ? "up" : "down"} text-[10px]`} style={{ color: "rgba(255,255,255,0.3)" }} />
+                </button>
+
+                {/* Expandable content */}
+                {showDemo && (
+                  <div className="px-4 pb-4 flex flex-col gap-4 max-h-[14rem] instruction-scrollbar overflow-auto" style={{ borderTop: "1px solid rgba(255,255,255,0.05)" }}>
+
+                    {/* Admin */}
+                    <div className="pt-3">
+                      <div className="flex items-center gap-2 mb-2">
+                        <i className="fa-solid fa-crown text-[10px]" style={{ color: "#f59e0b" }} />
+                        <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: "#f59e0b" }}>Admin</span>
+                      </div>
+                      <ul className="flex flex-col gap-1.5">
+                        {[
+                          "Create & manage professor and student accounts",
+                          "Assign courses + groups to professors",
+                          "Enroll students into courses",
+                          "View any user's profile with full course & attendance details",
+                          "Activate / deactivate professor accounts",
+                          "Manage all subjects in the system",
+                        ].map((t, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="mt-1.5 w-1 h-1 rounded-full flex-shrink-0" style={{ background: "#f59e0b" }} />
+                            <span className="text-[11px] leading-relaxed" style={{ color: "rgba(255,255,255,0.45)" }}>{t}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div style={{ height: "1px", background: "rgba(255,255,255,0.05)" }} />
+
+                    {/* Professor */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <i className="fa-solid fa-chalkboard-user text-[10px]" style={{ color: "#60a5fa" }} />
+                        <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: "#60a5fa" }}>Professor</span>
+                      </div>
+                      <ul className="flex flex-col gap-1.5">
+                        {[
+                          "View your assigned courses on the dashboard",
+                          "Add or remove courses from your profile",
+                          "Generate QR codes for attendance sessions",
+                          "Set location & time window for each QR session",
+                          "View per-course attendance lists with weekly breakdown",
+                          "Track student attendance across 14 weeks",
+                        ].map((t, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="mt-1.5 w-1 h-1 rounded-full flex-shrink-0" style={{ background: "#60a5fa" }} />
+                            <span className="text-[11px] leading-relaxed" style={{ color: "rgba(255,255,255,0.45)" }}>{t}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <div style={{ height: "1px", background: "rgba(255,255,255,0.05)" }} />
+
+                    {/* Student */}
+                    <div>
+                      <div className="flex items-center gap-2 mb-2">
+                        <i className="fa-solid fa-user-graduate text-[10px]" style={{ color: "#34d399" }} />
+                        <span className="text-[11px] font-bold uppercase tracking-widest" style={{ color: "#34d399" }}>Student</span>
+                      </div>
+                      <ul className="flex flex-col gap-1.5">
+                        {[
+                          "Scan professor's QR code to mark attendance",
+                          "Attendance is verified by location & time",
+                          "View your enrolled courses and attendance record",
+                        ].map((t, i) => (
+                          <li key={i} className="flex items-start gap-2">
+                            <span className="mt-1.5 w-1 h-1 rounded-full flex-shrink-0" style={{ background: "#34d399" }} />
+                            <span className="text-[11px] leading-relaxed" style={{ color: "rgba(255,255,255,0.45)" }}>{t}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                  </div>
+                )}
+              </div>
+            </div>
             </div>
 
             {/* Title */}

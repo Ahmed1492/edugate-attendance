@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Link } from "react-router-dom";
 import authService from "../services/authService";
 import EduGateLogo from "../images/EduGateLogo.png";
 import { useTheme } from "../context/ThemeContext";
+import InstructionNote from "./shared/InstructionNote";
 
 // Admin navigation items
 const ADMIN_NAV_ITEMS = [

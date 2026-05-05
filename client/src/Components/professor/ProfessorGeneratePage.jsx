@@ -3,6 +3,7 @@ import { useOutletContext } from "react-router-dom";
 import { ProfessorGenerateQrCode } from "./ProfessorGenerateQrCode";
 import { ProfessorGenerateForm } from "./ProfessorGenerateForm";
 import QRCode from "qrcode.react";
+import InstructionNote from "../shared/InstructionNote";
 
 export const ProfessorGeneratePage = () => {
   const { prof, setProfessor } = useOutletContext();
@@ -28,6 +29,18 @@ export const ProfessorGeneratePage = () => {
   </p>
 
 </div>
+
+      {/* Instructions */}
+      <InstructionNote
+        title="QR Code Generation Guide"
+        instructions={[
+          "Select a course from the dropdown to generate QR code",
+          "Set location and time parameters for attendance session",
+          "Share the QR code with students for check-in",
+          "Monitor attendance in real-time during active sessions"
+        ]}
+        icon="fas fa-qrcode"
+      />
 
          {generate && (
           <div

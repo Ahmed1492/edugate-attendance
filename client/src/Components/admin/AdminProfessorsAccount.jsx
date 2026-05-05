@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { adminProfAccountAPI } from "../../services/api";
+import InstructionNote from "../shared/InstructionNote";
 
 const Spinner = () => (
   <div className="min-h-screen t-page flex items-center justify-center">
@@ -44,6 +45,13 @@ export const AdminProfessorsAccount = () => {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [toDelete, setToDelete] = useState(null);
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState("asc");
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("asc"); }
+  };
 
   const fetchAccounts = async () => {
     try {
@@ -77,15 +85,18 @@ export const AdminProfessorsAccount = () => {
     fetchAccounts();
   }, []);
 
-  const filtered = accounts.filter((a) => {
-    const q = search.toLowerCase();
-    return (
-      !q ||
-      a.name?.toLowerCase().includes(q) ||
-      a.email?.toLowerCase().includes(q) ||
-      a.role?.toLowerCase().includes(q)
-    );
-  });
+  const filtered = accounts
+    .filter((a) => {
+      const q = search.toLowerCase();
+      return (!q || a.name?.toLowerCase().includes(q) || a.email?.toLowerCase().includes(q) || a.role?.toLowerCase().includes(q));
+    })
+    .sort((a, b) => {
+      const valA = sortKey === "name" ? (a.name?.toLowerCase() || "") : new Date(a.createdAt || 0);
+      const valB = sortKey === "name" ? (b.name?.toLowerCase() || "") : new Date(b.createdAt || 0);
+      if (valA < valB) return sortDir === "asc" ? -1 : 1;
+      if (valA > valB) return sortDir === "asc" ? 1 : -1;
+      return 0;
+    });
 
   const admins = accounts.filter((a) => a.role === "Admin").length;
   const doctors = accounts.filter((a) => a.role === "Doctor").length;
@@ -126,17 +137,38 @@ export const AdminProfessorsAccount = () => {
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-8 flex flex-col flex-1">
+      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col">
+        <InstructionNote
+          title="Professor Accounts Management"
+          instructions={[
+            "View all faculty and admin accounts in the table below",
+            "Use the search bar to filter by name, email, or role",
+            "Click on account actions to edit or delete accounts",
+            "Account statistics are shown in the header above"
+          ]}
+          icon="fas fa-user-shield"
+        />
+      </div>
+
+      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col flex-1">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
           <p className="text-sm ">{filtered.length} accounts</p>
-          <div className="relative">
-            <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2  text-sm pointer-events-none" />
-            <input
-              onChange={(e) => setSearch(e.target.value)}
-              type="text"
-              placeholder="Search by name, email or role..."
-              className="w-full md:w-80 pl-10 pr-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:muted"
-            />
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
+              {[{ key: "name", label: "Name", icon: "fa-arrow-down-a-z" }, { key: "date", label: "Date", icon: "fa-calendar" }].map(({ key, label, icon }) => (
+                <button key={key} onClick={() => toggleSort(key)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
+                  style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
+                  <i className={`fa-solid ${icon} text-[10px]`} />
+                  {label}
+                  {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2  text-sm pointer-events-none" />
+              <input onChange={(e) => setSearch(e.target.value)} type="text" placeholder="Search by name, email or role..."
+                className="w-full md:w-72 pl-10 pr-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:muted" />
+            </div>
           </div>
         </div>
 

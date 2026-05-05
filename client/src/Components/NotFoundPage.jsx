@@ -1,5 +1,6 @@
 import React from "react";
 import { useNavigate } from "react-router-dom";
+import InstructionNote from "./shared/InstructionNote";
 
 export const NotFoundPage = () => {
   const navigate = useNavigate();
@@ -34,6 +35,17 @@ export const NotFoundPage = () => {
       <div className="absolute bottom-12 left-12 flex flex-col gap-2 opacity-10 font-mono text-[10px] tracking-widest uppercase">
         <span>Sector: Unknown</span>
         <span>Status: Disconnected</span>
+        {/* Instructions */}
+        <InstructionNote
+          title="Page Not Found"
+          instructions={[
+            "The page you're looking for doesn't exist",
+            "Check the URL for any typing errors",
+            "Use the navigation menu to find your destination",
+            "Click 'Restore Connection' to return to the homepage"
+          ]}
+          icon="fas fa-compass"
+        />
       </div>
     </div>
   );

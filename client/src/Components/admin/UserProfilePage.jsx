@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { adminProfAccountAPI, professorAPI, studentAPI, studentAccountAPI, attendanceAPI, courseAPI } from "../../services/api";
 import Swal from "sweetalert2";
+import InstructionNote from "../shared/InstructionNote";
 
 const COLORS = ["#2563eb","#7c3aed","#059669","#d97706","#db2777","#0ea5e9","#6366f1"];
 const WEEKS = 14;
@@ -744,6 +745,20 @@ export const UserProfilePage = () => {
             )}
           </div>
         </div>
+      </div>
+
+      {/* Instructions */}
+      <div className="max-w-[1400px] mx-auto px-6 py-4">
+        <InstructionNote
+          title="User Profile Management"
+          instructions={[
+            "View detailed user information and account status",
+            "Manage assigned courses for professors",
+            "Track student attendance records and statistics",
+            "Use action buttons to activate/deactivate professors"
+          ]}
+          icon="fas fa-user-circle"
+        />
       </div>
 
       {/* ── Content ── */}

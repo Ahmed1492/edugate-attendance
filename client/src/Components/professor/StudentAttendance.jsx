@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { studentAPI, attendanceAPI } from "../../services/api";
 import Swal from "sweetalert2";
+import InstructionNote from "../shared/InstructionNote";
 
 const WEEKS = 14;
 
@@ -22,7 +23,14 @@ export const StudentAttendance = () => {
   const [allStudents, setAllStudents] = useState([]);
   const [loading, setLoading]         = useState(true);
   const [error, setError]             = useState(null);
+  const [sortKey, setSortKey]         = useState("name");
+  const [sortDir, setSortDir]         = useState("asc");
   const navigate = useNavigate();
+
+  const toggleSort = (key) => {
+    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
+    else { setSortKey(key); setSortDir("asc"); }
+  };
 
   const loadStudents = async () => {
     try {
@@ -61,15 +69,12 @@ export const StudentAttendance = () => {
     const idx = student.courses.findIndex(c => 
       (c.coursename === courseName || c.code === courseName) && c.group === groupId
     );
-    if (idx === -1) {
-      console.error('Course not found for student:', student._id, 'course:', courseName, 'group:', groupId);
-      console.error('Student courses:', student.courses);
-      return;
-    }
+    if (idx === -1) return;
+
     const weeks = getWeekAttendance(student);
     const newValue = !weeks[weekIndex];
+
     try {
-      console.log('Updating attendance:', { studentId: student._id, courseIndex: idx, weekIndex, newValue });
       await attendanceAPI.update(student._id, idx, weekIndex, newValue);
       setAllStudents(prev => prev.map(s => {
         if (s._id !== student._id) return s;
@@ -78,6 +83,24 @@ export const StudentAttendance = () => {
         newAttend[idx][weekIndex] = newValue;
         return { ...s, studentAttend: newAttend };
       }));
+
+      // Toast alert — top-right, auto-dismiss, no click needed
+      Swal.mixin({
+        toast: true,
+        position: "top-end",
+        showConfirmButton: false,
+        timer: 1800,
+        timerProgressBar: true,
+        didOpen: (toast) => {
+          toast.onmouseenter = Swal.stopTimer;
+          toast.onmouseleave = Swal.resumeTimer;
+        },
+      }).fire({
+        icon: newValue ? "success" : "info",
+        title: newValue
+          ? `<span style="font-size:13px"><b>${student.studentname}</b> marked <span style="color:#059669">Present</span> — Week ${weekIndex + 1}</span>`
+          : `<span style="font-size:13px"><b>${student.studentname}</b> marked <span style="color:#6b7280">Absent</span> — Week ${weekIndex + 1}</span>`,
+      });
     } catch (error) {
       console.error('Failed to update attendance:', error);
       Swal.fire({ icon: "error", title: "Error", text: "Failed to update attendance" });
@@ -168,7 +191,17 @@ export const StudentAttendance = () => {
           </div>
         </div>
       </div>
-
+      {/* Instructions */}
+      <InstructionNote
+        title="Student Attendance Management"
+        instructions={[
+          "View attendance records for all students in this course",
+          "Click on attendance checkboxes to mark student presence",
+          "Toggle individual week attendance for each student",
+          "Monitor overall attendance statistics and trends"
+        ]}
+        icon="fas fa-clipboard-user"
+      />
       {/* ── Summary stats ── */}
       <div className="grid grid-cols-3 gap-4">
         {[
@@ -193,6 +226,26 @@ export const StudentAttendance = () => {
       {/* ── Attendance table ── */}
       <div className="rounded-2xl overflow-hidden"
         style={{ background: "#ffffff", border: "1px solid #dde3ed", boxShadow: "0 1px 4px rgba(15,23,42,0.07)" }}>
+
+        {/* Table toolbar */}
+        <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid #eef2f7" }}>
+          <p className="text-xs font-semibold" style={{ color: "#8a99b0" }}>{allStudents.length} students</p>
+          <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
+            {[
+              { key: "name",  label: "Name",  icon: "fa-arrow-down-a-z" },
+              { key: "score", label: "Score", icon: "fa-chart-pie" },
+            ].map(({ key, label, icon }) => (
+              <button key={key} onClick={() => toggleSort(key)}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
+                style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
+                <i className={`fa-solid ${icon} text-[10px]`} />
+                {label}
+                {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <div className="overflow-x-auto">
           <table className="w-full border-collapse">
             <thead>
@@ -228,7 +281,19 @@ export const StudentAttendance = () => {
                   </td>
                 </tr>
               ) : (
-                allStudents.map((student, i) => {
+                [...allStudents]
+                  .sort((a, b) => {
+                    if (sortKey === "name") {
+                      const valA = a.studentname?.toLowerCase() || "";
+                      const valB = b.studentname?.toLowerCase() || "";
+                      return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
+                    } else {
+                      const scoreA = getWeekAttendance(a).filter(Boolean).length;
+                      const scoreB = getWeekAttendance(b).filter(Boolean).length;
+                      return sortDir === "asc" ? scoreA - scoreB : scoreB - scoreA;
+                    }
+                  })
+                  .map((student, i) => {
                   const weeks        = getWeekAttendance(student);
                   const presentCount = weeks.filter(Boolean).length;
                   const sc           = scoreColor(presentCount);
