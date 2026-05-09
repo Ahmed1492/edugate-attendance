@@ -1,57 +1,103 @@
 # EduGate — Client
 
-React frontend for the EduGate smart attendance management system.
+> Smart QR-based attendance management system for universities.  
+> Live: **https://edugate-attendance.vercel.app**
+
+---
 
 ## Tech Stack
 
-- **React 18** — UI framework
-- **Tailwind CSS** — Styling with light/dark mode
-- **React Router v6** — Client-side routing
-- **Axios** — HTTP requests
-- **SweetAlert2** — Alerts & modals
-- **React Slick** — Carousels
-- **QRCode.react** — QR code generation
-- **Joi** — Form validation
+| Library | Purpose |
+|---|---|
+| React 18 | UI framework |
+| Tailwind CSS | Utility-first styling |
+| React Router v6 | Client-side routing |
+| Axios | HTTP requests |
+| SweetAlert2 | Alerts, toasts & modals |
+| React Slick | Course carousels |
+| QRCode.react | QR code generation |
+| Joi | Form validation |
+
+---
+
+## Features
+
+### Admin
+- Create and manage professor & student accounts
+- Assign courses + groups to professors
+- Enroll students into courses with drag-scroll course pills
+- View full user profiles with course & attendance details
+- Assign students to courses directly from professor profile
+- View attendance per course inline from profile page
+- Activate / deactivate professor accounts
+- Manage all subjects in the system
+- Sort & search across all tables (by name or date)
+
+### Professor
+- Sidebar layout with collapsible navigation
+- Dashboard with stats cards and course preview
+- Add / remove courses from personal profile
+- Generate QR codes for attendance sessions
+- Set location & time window per QR session
+- View per-course attendance with 14-week grid
+- Toggle individual week attendance per student
+- Sort attendance by name or score
+- Search students in attendance page
+
+### Auth
+- JWT-based login with role detection
+- Protected routes — Admin cannot access professor pages and vice versa
+- Auto-redirect to correct dashboard on login
+- Light/dark theme toggle (admin pages)
+
+---
 
 ## Project Structure
 
 ```
 src/
 ├── Components/
-│   ├── admin/          # All admin pages & components
-│   │   ├── AdminDashboard/
-│   │   ├── AdminHeader/
-│   │   ├── AdminProfessorsAccount/
-│   │   ├── AdminProfessorStatus/
-│   │   ├── AdminStudentAccount/
-│   │   ├── AdminStudentCourse/
-│   │   ├── AdminStudentList/
-│   │   ├── CourseManager/
-│   │   ├── GroupsModal/
-│   │   ├── ProfessorCourseModal/
-│   │   ├── ProfessorCourses/
-│   │   ├── StudentCourseModal/
-│   │   └── UserAccountModal/
-│   ├── professor/      # All professor pages & components
-│   │   ├── ProfessorHomePage/
-│   │   ├── ProfessorsubjectAttendance/
-│   │   ├── ProfessorGenerateQrCode/
-│   │   └── ProfessorGenerateForm/
-│   ├── Login/
-│   ├── Navbar/
-│   ├── NotFound/
-│   ├── ProtectedRoute/
-│   ├── StudentAttendance/
-│   ├── GetLocationAndTime/
-│   └── DataManager/
+│   ├── admin/
+│   │   ├── AdminDashboard.jsx
+│   │   ├── AdminHeader.jsx
+│   │   ├── AdminProfessorsAccount.jsx
+│   │   ├── AdminProfessorStatus.jsx
+│   │   ├── AdminStudentAccount.jsx
+│   │   ├── AdminStudentCourse.jsx
+│   │   ├── AdminStudentList.jsx
+│   │   ├── CourseManager.jsx
+│   │   ├── GroupsModal.jsx
+│   │   ├── ProfessorCourseModal.jsx
+│   │   ├── ProfessorCourses.jsx
+│   │   ├── StudentCourseModal.jsx
+│   │   ├── UserAccountModal.jsx
+│   │   └── UserProfilePage.jsx
+│   ├── professor/
+│   │   ├── ProfessorLayout.jsx
+│   │   ├── ProfessorDashboard.jsx
+│   │   ├── ProfessorSubjectsPage.jsx
+│   │   ├── ProfessorGeneratePage.jsx
+│   │   ├── ProfessorAttendancePage.jsx
+│   │   ├── StudentAttendance.jsx
+│   │   └── ProfessorCourses.jsx
+│   ├── auth/
+│   │   ├── Login.jsx
+│   │   ├── ProtectedRoute.jsx
+│   │   └── LogoutButton.jsx
+│   ├── Navbar.jsx
+│   └── NotFoundPage.jsx
 ├── context/
-│   └── ThemeContext.jsx   # Light/dark mode toggle
+│   └── ThemeContext.jsx       # Light/dark mode
 ├── hooks/
+│   ├── useAuth.js
+│   └── useLocalStorage.js
 ├── services/
-│   ├── api.js             # All API calls
+│   ├── api.js                 # All API calls
 │   └── authService.js
 └── images/
 ```
+
+---
 
 ## Local Development
 
@@ -61,51 +107,81 @@ npm install
 npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+App runs at [http://localhost:3000](http://localhost:3000).  
+Backend must be running at `http://localhost:5000/api`.
 
-The app expects the backend running at `http://localhost:5000/api`.  
-Set `REACT_APP_API_URL` in `.env` to change this.
+---
 
 ## Environment Variables
 
-| Variable | Description | Default |
-|---|---|---|
-| `REACT_APP_API_URL` | Backend API base URL | `http://localhost:5000/api` |
+Create a `.env` file in the `client/` folder:
 
-## Build for Production
+```env
+REACT_APP_API_URL=http://localhost:5000/api
+```
+
+For production, set this in Vercel dashboard:
+
+```env
+REACT_APP_API_URL=https://edugate-attendance-node.vercel.app/api
+```
+
+---
+
+## Build
 
 ```bash
 npm run build
 ```
 
-Warnings are treated as non-fatal (`CI=false`) so the build always succeeds.
+Uses `CI=false` to treat ESLint warnings as non-fatal.
+
+---
 
 ## Deploy to Vercel
 
-### Option A — Vercel CLI
+### Via Dashboard
 
-```bash
-npm i -g vercel
-cd client
-vercel
-```
-
-### Option B — Vercel Dashboard
-
-1. Push your repo to GitHub
+1. Push repo to GitHub
 2. Go to [vercel.com](https://vercel.com) → New Project
-3. Select the repo, set **Root Directory** to `client`
+3. Select repo → set **Root Directory** to `client`
 4. Add environment variable:
    - `REACT_APP_API_URL` = `https://your-server.vercel.app/api`
 5. Deploy
 
-### After deploying the server
+### Via CLI
 
-Update `REACT_APP_API_URL` in Vercel project settings to point to your live server URL, then redeploy.
+```bash
+npm i -g vercel
+cd client
+vercel --prod
+```
+
+---
 
 ## Demo Accounts
 
 | Role | Email | Password |
 |---|---|---|
 | Admin | admin@edugate.com | admin123 |
-| Professor | prof1@gmail.com| prof1@gmail.com |
+| Professor | prof1@gmail.com | prof1@gmail.com |
+
+---
+
+## Routes
+
+| Path | Role | Description |
+|---|---|---|
+| `/login` | Public | Login page |
+| `/admin` | Admin | Dashboard |
+| `/admin/profAccount` | Admin | Professor accounts |
+| `/admin/profStatus` | Admin | Professor status toggle |
+| `/admin/stdAccount` | Admin | Student accounts |
+| `/admin/stdCourse` | Admin | Student course enrollment |
+| `/admin/stdList` | Admin | Student list |
+| `/admin/profile/:userId` | Admin | User profile page |
+| `/prof` | Professor | Dashboard |
+| `/prof/subjects` | Professor | Manage courses |
+| `/prof/generate` | Professor | Generate QR code |
+| `/prof/attendance` | Professor | Attendance overview |
+| `/prof/Attendance/:coursename/:group` | Professor | Per-course attendance |

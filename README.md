@@ -1,416 +1,400 @@
-# 🎓 EduGate - Education Management System
+# EduGate — Smart Attendance Management System
 
-A complete full-stack education management system with attendance tracking, course management, and role-based access control.
+> A full-stack university attendance system powered by QR codes, real-time analytics, and role-based access control.
 
-## 🌟 Features
+**Live Demo:**
+- Frontend: https://edugate-attendance.vercel.app
+- Backend API: https://edugate-attendance-node.vercel.app
 
-- **Authentication & Authorization** - JWT-based auth with role-based access (Admin, Professor, Student)
-- **User Management** - Manage admin, professor, and student accounts
-- **Course Management** - Create and manage courses and subjects
-- **Professor Management** - Assign courses, manage status
-- **Student Enrollment** - Enroll students in courses
-- **Attendance Tracking** - 14-week attendance system with statistics
-- **Group Management** - Organize students into groups
-- **QR Code Support** - Ready for QR-based attendance (future enhancement)
+---
 
-## 🏗️ Architecture
+## What is EduGate?
+
+EduGate is a complete attendance management platform for universities. Professors generate QR codes with embedded location and time data. Students scan them to mark attendance. Admins manage everything — accounts, courses, groups, and enrollment — from a central dashboard.
+
+---
+
+## System Roles
+
+| Role | Login | Access |
+|---|---|---|
+| **Admin** | admin@edugate.com / admin123 | Full system management |
+| **Professor** | prof1@gmail.com / prof1@gmail.com | Own courses + attendance |
+| **Student** | *(assigned by admin)* | Scan QR to attend |
+
+---
+
+## Full Feature List
+
+### Authentication & Security
+- JWT-based login with 24h token expiry
+- Role detection on login — auto-redirects to correct dashboard
+- Protected routes — Admin cannot access professor pages and vice versa
+- Token stored in localStorage, auto-cleared on expiry (401 redirect to login)
+- Password hashing with bcryptjs
+
+---
+
+### Admin — Account Management
+
+**Professor & Admin Accounts** (`/admin/profAccount`)
+- View all faculty and admin accounts in a sortable table
+- Sort by name (A→Z / Z→A) or creation date (newest/oldest)
+- Search by name, email, or role
+- Click professor name to open their full profile
+- Delete accounts with confirmation modal
+- Role badges: amber = Admin, blue = Professor
+
+**Student Accounts** (`/admin/stdAccount`)
+- View all student accounts
+- Sort by name or date
+- Search by name, email, or username
+- Click student name or eye icon to open profile
+- Delete with confirmation modal
+
+**Student List** (`/admin/stdList`)
+- View all student profiles (linked to accounts)
+- Add new student — creates account + profile in one form
+- Sort by name or date, search by name or email
+- View profile or delete per student
+- Shows student ID, email, phone
+
+---
+
+### Admin — Course Management
+
+**Professor Status** (`/admin/profStatus`)
+- View all professors with active/inactive toggle switch
+- Sort by name or date, search by name or email
+- Activate or deactivate professors (controls system access)
+- Active/inactive counts shown in header
+
+**Professor Courses** (Admin Dashboard panel)
+- View all active professors and their assigned courses
+- Course pills are drag-scrollable (no scrollbar, grab to scroll)
+- Sort professors by name or date
+- Search professors by name
+- Assign course to professor — select course + group from modal
+- Remove course from professor
+- Refresh button to reload data
+
+**Student Courses** (`/admin/stdCourse`)
+- View all students and their enrolled courses
+- Course pills are drag-scrollable
+- Sort by name or date, search by name or email
+- Assign course to student — select from available courses + group
+- Remove course from student
+
+---
+
+### Admin — User Profile Page (`/admin/profile/:userId`)
+
+A dedicated profile page for any user (professor or student):
+
+**For Professors:**
+- Hero header with gradient, avatar initial, role badge, active/inactive status badge, course count
+- Activate / Deactivate button directly on profile
+- Account info panel: name, username, email, phone, role
+- Assigned courses panel — each course shows:
+  - Course name, code, group
+  - Number of enrolled students
+  - Grid of enrolled students with avatars
+  - "Assign Students" button per course
+  - "View Attendance" button per course
+- **Assign Students inline** — modal with search, shows only unassigned students, per-student loading state, auto-removes assigned students from list
+- **Assign Courses inline** — when no courses assigned, button opens modal to pick course + group
+- **Attendance panel inline** — click course name or chart icon to open full 14-week attendance grid without leaving the page, toggle attendance cells directly
+
+**For Students:**
+- Same hero header with student role badge
+- Account info panel
+- Enrolled courses panel — cards showing course name, code, group
+
+**For Admins:**
+- Admin info panel with crown icon
+
+---
+
+### Professor — Dashboard (`/prof`)
+
+- Sidebar layout with collapse button
+- Navigation: Dashboard, My Subjects, Generate QR, Attendance
+- Welcome banner with cover image background
+- Stats cards: total courses, total students, active sessions
+- Quick links to key actions
+- Course preview carousel (3 cards per row, drag-scroll)
+
+---
+
+### Professor — My Subjects (`/prof/subjects`)
+
+- Two-column layout: add course (left) + current courses list (right)
+- Add course form: select from all available courses + pick group
+- Current courses list with remove button per course
+- Real-time update after add/remove
+
+---
+
+### Professor — Generate QR Code (`/prof/generate`)
+
+- Shows all assigned courses as cards
+- Click a course card to open the Generate Form modal
+- **Generate Form modal:**
+  - Shows course name and group
+  - Week selector (Week 1–14 dropdown)
+  - Location & time automatically embedded in QR data
+  - Generates QR code encoded as Base64 string
+- **Active session display:**
+  - Large QR code displayed on screen
+  - Course name, group, "Session Active" badge
+  - End Session button to stop the session
+- QR data format: `coursename - code - group - groupId - weekNum - longitude - latitude - time`
+
+---
+
+### Professor — Attendance (`/prof/attendance`)
+
+- Overview of all courses with attendance summary
+- Click a course to go to the detailed attendance page
+
+---
+
+### Professor — Student Attendance (`/prof/Attendance/:coursename/:group`)
+
+- Page header with course name, group badge, student count
+- Overall attendance percentage with color coding:
+  - Green ≥ 75%, Amber ≥ 50%, Red < 50%
+- Summary stats strip: total students, total present, overall %
+- **Table toolbar:**
+  - Search students by name (real-time, with clear button)
+  - Shows "X of Y students" when filtering
+  - Sort by Name (A→Z / Z→A)
+  - Sort by Score (lowest/highest attendance)
+- **14-week attendance grid:**
+  - Sticky student name column
+  - Green circle = present, gray = absent
+  - Click any cell to toggle attendance
+  - Toast notification on toggle: "Ahmed marked Present — Week 3" (1.8s, top-right, non-blocking)
+  - Score badge per student (e.g. "9 / 14") with color coding
+
+---
+
+### UI & Design
+
+- **Light theme** — `#eef2f7` page background, `#ffffff` cards, `#dde3ed` borders
+- **Dark mode** — CSS variable system with `t-*` utility classes, toggle in admin header
+- **Admin pages** — support light/dark theme toggle
+- **Professor pages** — fixed light theme (independent of toggle)
+- **Animations** — slide-up, float, pulse, spin
+- **Responsive** — works on desktop and tablet
+- **Font** — Sora (Google Fonts) on login page
+- **Icons** — Font Awesome 6 Free (solid + brands only)
+- **Alerts** — SweetAlert2 for modals, toasts for quick feedback
+
+---
+
+### Login Page
+
+- Dark navy two-panel layout
+- Left: form with email/password, show/hide password toggle, demo account quick-fill
+- Right: floating image, feature badges (QR Attendance, Live Analytics, Secure Access, Multi-Role)
+- Collapsible "How to Use EduGate System" guide with role-by-role breakdown
+- Joi validation before submit
+
+---
+
+## Tech Stack
+
+### Frontend
+| | |
+|---|---|
+| React 18 | UI framework |
+| Tailwind CSS | Utility-first styling |
+| React Router v6 | Client-side routing with nested routes |
+| Axios | HTTP client with interceptors |
+| SweetAlert2 | Modals, toasts, confirmations |
+| React Slick | Course carousels |
+| QRCode.react | QR code generation |
+| Joi | Form validation |
+
+### Backend
+| | |
+|---|---|
+| Node.js + Express | REST API |
+| MongoDB + Mongoose | Database |
+| JWT | Authentication |
+| bcryptjs | Password hashing |
+| cors | Cross-origin requests |
+
+---
+
+## Project Structure
 
 ```
-┌─────────────────────────────────────────────────────────┐
-│                    React Frontend                        │
-│              (Port 3000 - localhost)                     │
-│  - Components (Admin, Professor, Student dashboards)    │
-│  - API Service Layer (Axios)                            │
-│  - Authentication Service                                │
-└────────────────────┬────────────────────────────────────┘
-                     │
-                     │ REST API (JWT Token)
-                     │
-┌────────────────────▼────────────────────────────────────┐
-│              Express.js Backend API                      │
-│              (Port 5000 - localhost)                     │
-│  - Authentication (JWT)                                  │
-│  - Role-based Authorization                              │
-│  - RESTful Endpoints (37 routes)                        │
-│  - Mongoose ODM                                          │
-└────────────────────┬────────────────────────────────────┘
-                     │
-                     │ Mongoose
-                     │
-┌────────────────────▼────────────────────────────────────┐
-│                  MongoDB Database                        │
-│              (Port 27017 - localhost)                    │
-│  - 6 Collections (Users, Courses, Attendance, etc.)     │
-│  - Indexed for Performance                               │
-└─────────────────────────────────────────────────────────┘
+EduGate/
+├── client/                        # React frontend
+│   ├── public/
+│   ├── src/
+│   │   ├── Components/
+│   │   │   ├── admin/             # All admin pages
+│   │   │   │   ├── AdminDashboard.jsx
+│   │   │   │   ├── AdminHeader.jsx
+│   │   │   │   ├── AdminProfessorsAccount.jsx
+│   │   │   │   ├── AdminProfessorStatus.jsx
+│   │   │   │   ├── AdminStudentAccount.jsx
+│   │   │   │   ├── AdminStudentCourse.jsx
+│   │   │   │   ├── AdminStudentList.jsx
+│   │   │   │   ├── CourseManager.jsx
+│   │   │   │   ├── GroupsModal.jsx
+│   │   │   │   ├── ProfessorCourseModal.jsx
+│   │   │   │   ├── ProfessorCourses.jsx
+│   │   │   │   ├── StudentCourseModal.jsx
+│   │   │   │   ├── UserAccountModal.jsx
+│   │   │   │   └── UserProfilePage.jsx
+│   │   │   ├── professor/         # All professor pages
+│   │   │   │   ├── ProfessorLayout.jsx
+│   │   │   │   ├── ProfessorDashboard.jsx
+│   │   │   │   ├── ProfessorSubjectsPage.jsx
+│   │   │   │   ├── ProfessorGeneratePage.jsx
+│   │   │   │   ├── ProfessorGenerateForm.jsx
+│   │   │   │   ├── ProfessorGenerateQrCode.jsx
+│   │   │   │   ├── ProfessorAttendancePage.jsx
+│   │   │   │   ├── ProfessorCourses.jsx
+│   │   │   │   ├── StudentAttendance.jsx
+│   │   │   │   └── GetLocationAndTime.jsx
+│   │   │   ├── auth/
+│   │   │   │   ├── Login.jsx
+│   │   │   │   ├── ProtectedRoute.jsx
+│   │   │   │   └── LogoutButton.jsx
+│   │   │   ├── Navbar.jsx
+│   │   │   └── NotFoundPage.jsx
+│   │   ├── context/
+│   │   │   └── ThemeContext.jsx
+│   │   ├── hooks/
+│   │   │   ├── useAuth.js
+│   │   │   └── useLocalStorage.js
+│   │   ├── services/
+│   │   │   ├── api.js
+│   │   │   └── authService.js
+│   │   └── images/
+│   ├── vercel.json
+│   └── package.json
+│
+└── server/                        # Express backend
+    ├── api/
+    │   └── index.js               # Vercel serverless entry
+    ├── server.js                  # Local dev entry
+    ├── loadEnv.js
+    ├── vercel.json
+    ├── db/
+    │   ├── connection.js
+    │   └── models/
+    │       ├── AdminProfAccount.model.js
+    │       ├── StudentAccount.model.js
+    │       ├── Professor.model.js
+    │       ├── Student.model.js
+    │       ├── Course.model.js
+    │       └── Group.model.js
+    └── src/
+        ├── routes/
+        ├── controllers/
+        └── middleware/
 ```
 
-## 🚀 Quick Start
+---
+
+## Local Setup
 
 ### Prerequisites
-- Node.js v14+
-- MongoDB (local or Atlas)
-- npm
+- Node.js 18+
+- MongoDB Atlas account (or local MongoDB)
 
-### Installation
+### 1. Clone the repo
 
-1. **Clone and Install**
 ```bash
-# Install server dependencies
-cd server
-npm install
+git clone https://github.com/your-username/edugate.git
+cd edugate
+```
 
-# Install client dependencies
-cd ../client
+### 2. Start the server
+
+```bash
+cd server
 npm install
 ```
 
-2. **Configure Environment**
-
-Create `server/.env`:
+Create `.env`:
 ```env
 PORT=5000
-MONGODB_URI=mongodb://localhost:27017/edugate
-JWT_SECRET=your_super_secret_key_change_in_production
+NODE_ENV=development
+MONGODB_URI=mongodb+srv://your-connection-string
+JWT_SECRET=your_secret_key
 JWT_EXPIRE=24h
 CLIENT_URL=http://localhost:3000
 ```
 
-Create `client/.env`:
-```env
-REACT_APP_API_URL=http://localhost:5000/api
-```
-
-3. **Start MongoDB**
 ```bash
-# Windows
-net start MongoDB
-
-# macOS/Linux
-sudo systemctl start mongod
-```
-
-4. **Seed Database**
-```bash
-cd server
-npm run seed
-```
-
-5. **Run Application**
-
-Terminal 1 (Backend):
-```bash
-cd server
 npm run dev
 ```
 
-Terminal 2 (Frontend):
+### 3. Start the client
+
 ```bash
 cd client
+npm install
 npm start
 ```
 
-6. **Login**
-
-Open http://localhost:3000/login
-
-**Admin:** `john.smith@edugate.admin` / `Admin123!`  
-**Professor:** `prof1@gmail.com` / `prof1@gmail.com`  
-**Student:** `johndoe@example.com` / `securepassword123`
-
-## 📁 Project Structure
-
-```
-edugate/
-├── client/                          # React Frontend
-│   ├── src/
-│   │   ├── Components/             # React Components
-│   │   │   ├── AdminHomePage/
-│   │   │   ├── ProfessorHomePage/
-│   │   │   ├── Login/
-│   │   │   └── ...
-│   │   ├── services/               # API Services
-│   │   │   ├── api.js             # API Client
-│   │   │   └── authService.js     # Auth Service
-│   │   ├── hooks/                  # Custom Hooks
-│   │   └── App.js
-│   ├── public/
-│   ├── package.json
-│   └── .env
-│
-├── server/                          # Node.js Backend
-│   ├── db/
-│   │   ├── models/                 # Mongoose Models
-│   │   │   ├── AdminProfAccount.model.js
-│   │   │   ├── StudentAccount.model.js
-│   │   │   ├── Professor.model.js
-│   │   │   ├── Student.model.js
-│   │   │   ├── Course.model.js
-│   │   │   └── Group.model.js
-│   │   └── connection.js           # MongoDB Connection
-│   ├── src/
-│   │   ├── controllers/            # Route Controllers
-│   │   │   ├── auth.controller.js
-│   │   │   ├── account.controller.js
-│   │   │   ├── professor.controller.js
-│   │   │   ├── course.controller.js
-│   │   │   ├── student.controller.js
-│   │   │   ├── attendance.controller.js
-│   │   │   └── group.controller.js
-│   │   ├── routes/                 # API Routes
-│   │   │   ├── auth.routes.js
-│   │   │   ├── account.routes.js
-│   │   │   ├── professor.routes.js
-│   │   │   ├── course.routes.js
-│   │   │   ├── student.routes.js
-│   │   │   ├── attendance.routes.js
-│   │   │   └── group.routes.js
-│   │   ├── middleware/             # Middleware
-│   │   │   └── auth.middleware.js
-│   │   └── utils/                  # Utilities
-│   │       ├── seed.js
-│   │       └── seedData.js
-│   ├── server.js                   # Entry Point
-│   ├── package.json
-│   ├── .env
-│   ├── README.md                   # API Documentation
-│   └── SETUP.md                    # Setup Guide
-│
-└── Documentation/
-    ├── README.md                    # This file
-    ├── QUICK_START.md              # Quick start guide
-    ├── PROJECT_SUMMARY.md          # Project overview
-    ├── CLIENT_BACKEND_INTEGRATION.md  # Integration guide
-    └── MIGRATION_CHECKLIST.md      # Migration checklist
-```
-
-## 🔌 API Endpoints
-
-### Authentication
-- `POST /api/auth/login` - User login
-- `GET /api/auth/verify` - Verify JWT token
-- `POST /api/auth/change-password` - Change password
-
-### Accounts
-- `GET /api/accounts/admin-prof` - Get all admin/professor accounts
-- `POST /api/accounts/admin-prof` - Create account
-- `PUT /api/accounts/admin-prof/:id` - Update account
-- `DELETE /api/accounts/admin-prof/:id` - Delete account
-- `GET /api/accounts/students` - Get all student accounts
-- `POST /api/accounts/students` - Create student account
-
-### Professors
-- `GET /api/professors` - Get all professors
-- `GET /api/professors/active` - Get active professors
-- `PUT /api/professors/:id/status` - Update professor status
-- `POST /api/professors/:id/courses` - Assign course to professor
-- `DELETE /api/professors/:id/courses/:code` - Remove course
-
-### Courses
-- `GET /api/courses` - Get all courses
-- `GET /api/courses/:code` - Get course by code
-- `POST /api/courses` - Create course
-- `PUT /api/courses/:code` - Update course
-- `DELETE /api/courses/:code` - Delete course
-
-### Students
-- `GET /api/students` - Get all students
-- `GET /api/students/:id` - Get student by ID
-- `GET /api/students/:id/courses` - Get student's courses
-- `POST /api/students/:id/courses` - Enroll student in course
-- `DELETE /api/students/:id/courses/:code` - Remove course
-
-### Attendance
-- `PUT /api/attendance/:studentId/:courseIndex/:weekIndex` - Mark attendance
-- `GET /api/attendance/stats/:studentId/:courseIndex` - Get attendance statistics
-- `POST /api/attendance/bulk` - Bulk update attendance
-
-### Groups
-- `GET /api/groups` - Get all groups
-- `POST /api/groups` - Create group
-- `PUT /api/groups/:id` - Update group
-- `DELETE /api/groups/:id` - Delete group
-
-## 🛠️ Technology Stack
-
-### Backend
-- **Node.js** - Runtime environment
-- **Express.js** - Web framework
-- **MongoDB** - Database
-- **Mongoose** - ODM
-- **JWT** - Authentication
-- **bcryptjs** - Password hashing
-- **express-validator** - Input validation
-- **cors** - CORS middleware
-
-### Frontend
-- **React** - UI library
-- **React Router** - Routing
-- **Axios** - HTTP client
-- **SCSS** - Styling
-- **React Hooks** - State management
-
-## 🔐 Security Features
-
-- **Password Hashing** - bcrypt with 10 rounds
-- **JWT Tokens** - Signed tokens with 24h expiration
-- **Role-Based Access** - Admin, Doctor, Student roles
-- **Protected Routes** - Authentication required
-- **CORS Protection** - Configured allowed origins
-- **Input Validation** - Server-side validation
-- **SQL Injection Prevention** - Mongoose parameterized queries
-
-## 📊 Database Models
-
-### AdminProfAccount
-```javascript
-{
-  name: String,
-  username: String (unique),
-  email: String (unique),
-  phoneNumber: String,
-  password: String (hashed),
-  role: "Admin" | "Doctor"
-}
-```
-
-### Student
-```javascript
-{
-  studentname: String,
-  accountId: ObjectId,
-  courses: [{
-    coursename: String,
-    code: String,
-    group: String
-  }],
-  studentAttend: [[Boolean]]  // 2D array: courses × 14 weeks
-}
-```
-
-### Professor
-```javascript
-{
-  name: String,
-  accountId: ObjectId,
-  isActive: Boolean,
-  courses: [{
-    coursename: String,
-    code: String,
-    group: String
-  }]
-}
-```
-
-## 📚 Documentation
-
-- **[QUICK_START.md](QUICK_START.md)** - Get started in 5 minutes
-- **[server/README.md](server/README.md)** - Complete API documentation
-- **[server/SETUP.md](server/SETUP.md)** - Detailed setup instructions
-- **[CLIENT_BACKEND_INTEGRATION.md](CLIENT_BACKEND_INTEGRATION.md)** - Integration guide
-- **[MIGRATION_CHECKLIST.md](MIGRATION_CHECKLIST.md)** - Component migration checklist
-- **[PROJECT_SUMMARY.md](PROJECT_SUMMARY.md)** - Project overview
-
-## 🧪 Testing
-
-### Manual Testing
-1. Use Postman/Thunder Client for API testing
-2. Test all CRUD operations
-3. Verify authentication flow
-4. Check role-based access
-
-### Test Accounts
-See `QUICK_START.md` for complete list of test credentials
-
-## 🚢 Deployment
-
-### Backend (Node.js)
-- Deploy to Heroku, Railway, or DigitalOcean
-- Use MongoDB Atlas for database
-- Set environment variables
-- Enable HTTPS
-
-### Frontend (React)
-- Deploy to Vercel, Netlify, or similar
-- Update `REACT_APP_API_URL` to production API
-- Build: `npm run build`
-
-### Environment Variables
-- Use production-specific `.env` files
-- Set strong `JWT_SECRET`
-- Configure CORS for production domain
-
-## 🔧 Development
-
-### Running Tests
-```bash
-# Backend tests (when implemented)
-cd server
-npm test
-
-# Frontend tests
-cd client
-npm test
-```
-
-### Code Style
-- ESLint for JavaScript
-- Prettier for formatting
-- Follow Airbnb style guide
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create feature branch (`git checkout -b feature/AmazingFeature`)
-3. Commit changes (`git commit -m 'Add AmazingFeature'`)
-4. Push to branch (`git push origin feature/AmazingFeature`)
-5. Open Pull Request
-
-## 📝 License
-
-This project is licensed under the MIT License.
-
-## 👥 Authors
-
-- Your Name - Initial work
-
-## 🙏 Acknowledgments
-
-- React documentation
-- Express.js documentation
-- MongoDB documentation
-- JWT.io
-
-## 📞 Support
-
-For issues and questions:
-- Check documentation files
-- Review server logs
-- Check browser console
-- Open an issue on GitHub
-
-## 🗺️ Roadmap
-
-- [ ] Email notifications
-- [ ] Real-time updates (WebSockets)
-- [ ] QR code attendance scanning
-- [ ] Analytics dashboard
-- [ ] Export reports (PDF, Excel)
-- [ ] Mobile app (React Native)
-- [ ] File uploads (assignments, materials)
-- [ ] Calendar integration
-- [ ] Automated testing
-- [ ] Performance monitoring
-
-## 📈 Project Status
-
-✅ **Complete** - Backend API fully implemented  
-✅ **Complete** - Database models and seeding  
-✅ **Complete** - Authentication system  
-✅ **Complete** - API service layer  
-🔄 **In Progress** - Client component migration  
-⏳ **Planned** - Advanced features
+Open http://localhost:3000
 
 ---
 
-Made with ❤️ for education
+## Deploy to Vercel
+
+### Server
+
+1. Go to [vercel.com](https://vercel.com) → New Project → select repo → Root Directory: `server`
+2. Add environment variables in Vercel dashboard:
+   ```
+   MONGODB_URI=mongodb+srv://...
+   JWT_SECRET=your_secret
+   JWT_EXPIRE=24h
+   NODE_ENV=production
+   CLIENT_URL=https://your-client.vercel.app
+   ```
+3. Deploy
+
+### Client
+
+1. New Project → same repo → Root Directory: `client`
+2. Add environment variable:
+   ```
+   REACT_APP_API_URL=https://your-server.vercel.app/api
+   ```
+3. Deploy
+
+---
+
+## API Overview
+
+| Group | Base Path |
+|---|---|
+| Auth | `/api/auth` |
+| Accounts | `/api/accounts` |
+| Professors | `/api/professors` |
+| Courses | `/api/courses` |
+| Students | `/api/students` |
+| Attendance | `/api/attendance` |
+| Groups | `/api/groups` |
+| Health | `/api/health` |
+
+See `server/README.md` for full endpoint reference.
+
+---
+
+## Demo Accounts
+
+| Role | Email | Password |
+|---|---|---|
+| Admin | admin@edugate.com | admin123 |
+| Professor | prof1@gmail.com | prof1@gmail.com |
