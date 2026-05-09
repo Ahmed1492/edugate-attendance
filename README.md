@@ -2,9 +2,13 @@
 
 > A full-stack university attendance system powered by QR codes, real-time analytics, and role-based access control.
 
-**Live Demo:**
-- Frontend: https://edugate-attendance.vercel.app
-- Backend API: https://edugate-attendance-node.vercel.app
+---
+
+## 🎥 Demo  
+
+[![Live Demo](https://img.shields.io/badge/View%20Live-Vercel-blue?style=for-the-badge&logo=vercel)](https://edugate-attendance.vercel.app)
+
+
 
 ---
 
