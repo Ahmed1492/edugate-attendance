@@ -12,8 +12,16 @@ import attendanceRoutes from '../src/routes/attendance.routes.js';
 
 const app = express();
 
-// Connect to MongoDB (cached for serverless)
-connectDB();
+// Ensure DB is connected before processing requests (important for serverless)
+app.use(async (req, res, next) => {
+  try {
+    await connectDB();
+    next();
+  } catch (error) {
+    console.error('Database connection error in middleware:', error);
+    res.status(500).json({ success: false, message: 'Database connection error' });
+  }
+});
 
 const ALLOWED_ORIGINS = [
   'http://localhost:3000',
