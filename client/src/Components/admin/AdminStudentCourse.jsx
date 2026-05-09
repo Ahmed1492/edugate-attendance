@@ -92,13 +92,13 @@ export const AdminStudentCourse = () => {
         />
       )}
 
-      <div className="px-8 py-5 pt-20" style={{ background: "#eef2f7", borderBottom: "1px solid #dde3ed" }}>
+      <div className="px-8 py-5 pt-20  bg-gradient-to-r bg-gray-800 text-white" >
         <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:mt-[4rem]">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: "#6366f1" }}>
               Admin Panel
             </p>
-            <h1 className="text-2xl font-bold" style={{ color: "#0f172a" }}>Student Courses</h1>
+            <h1 className="text-2xl font-bold" >Student Courses</h1>
           </div>
           <div className="px-4 py-2 rounded-xl flex items-center gap-2" style={{ background: "#ede9fe", border: "1px solid #c4b5fd" }}>
             <span className="text-xs font-medium" style={{ color: "#6d28d9" }}>Total Students</span>

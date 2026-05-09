@@ -112,7 +112,7 @@ export const AdminProfessorsAccount = () => {
           onConfirm={confirmDelete}
         />
       )}
-      <div className="px-8 py-5 pt-20 bg-gradient-to-r bg-gray-800 text-white text-white">
+      <div className="px-8 py-5 pt-20 bg-gradient-to-r bg-gray-800 text-white ">
         <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:mt-[4rem]">
           <div>
             <p className="text-xs font-semibold uppercase tracking-widest mb-1 text-blue-400">

@@ -25,6 +25,7 @@ export const StudentAttendance = () => {
   const [error, setError]             = useState(null);
   const [sortKey, setSortKey]         = useState("name");
   const [sortDir, setSortDir]         = useState("asc");
+  const [search, setSearch]           = useState("");
   const navigate = useNavigate();
 
   const toggleSort = (key) => {
@@ -229,20 +230,48 @@ export const StudentAttendance = () => {
 
         {/* Table toolbar */}
         <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid #eef2f7" }}>
-          <p className="text-xs font-semibold" style={{ color: "#8a99b0" }}>{allStudents.length} students</p>
-          <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
-            {[
-              { key: "name",  label: "Name",  icon: "fa-arrow-down-a-z" },
-              { key: "score", label: "Score", icon: "fa-chart-pie" },
-            ].map(({ key, label, icon }) => (
-              <button key={key} onClick={() => toggleSort(key)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
-                style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
-                <i className={`fa-solid ${icon} text-[10px]`} />
-                {label}
-                {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
-              </button>
-            ))}
+          <p className="text-xs font-semibold" style={{ color: "#8a99b0" }}>
+            {search
+              ? `${allStudents.filter(s => s.studentname?.toLowerCase().includes(search.toLowerCase())).length} of ${allStudents.length} students`
+              : `${allStudents.length} students`}
+          </p>
+          <div className="flex items-center gap-2">
+            {/* Search */}
+            <div className="relative">
+              <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs pointer-events-none" style={{ color: "#8a99b0" }} />
+              <input
+                value={search}
+                onChange={e => setSearch(e.target.value)}
+                type="text"
+                placeholder="Search student..."
+                className="pl-8 pr-4 py-1.5 rounded-xl text-xs outline-none transition-all"
+                style={{ background: "#f7f9fc", border: "1px solid #dde3ed", color: "#0f172a", width: "180px" }}
+                onFocus={e => e.currentTarget.style.borderColor = "#2563eb"}
+                onBlur={e => e.currentTarget.style.borderColor = "#dde3ed"}
+              />
+              {search && (
+                <button onClick={() => setSearch("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 border-none bg-transparent cursor-pointer p-0"
+                  style={{ color: "#8a99b0" }}>
+                  <i className="fa-solid fa-xmark text-[10px]" />
+                </button>
+              )}
+            </div>
+            {/* Sort */}
+            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
+              {[
+                { key: "name",  label: "Name",  icon: "fa-arrow-down-a-z" },
+                { key: "score", label: "Score", icon: "fa-chart-pie" },
+              ].map(({ key, label, icon }) => (
+                <button key={key} onClick={() => toggleSort(key)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
+                  style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
+                  <i className={`fa-solid ${icon} text-[10px]`} />
+                  {label}
+                  {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -282,6 +311,7 @@ export const StudentAttendance = () => {
                 </tr>
               ) : (
                 [...allStudents]
+                  .filter(s => !search || s.studentname?.toLowerCase().includes(search.toLowerCase()))
                   .sort((a, b) => {
                     if (sortKey === "name") {
                       const valA = a.studentname?.toLowerCase() || "";
