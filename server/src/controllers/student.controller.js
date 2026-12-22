@@ -11,7 +11,7 @@ export const getAllStudents = async (req, res) => {
 
 export const getStudentById = async (req, res) => {
   try {
-    const student = await Student.findById(req.params.id).populate('accountId');
+    const student = await Student.findById(req.params.id).populate('accountId', 'name email phoneNumber username');
     if (!student) {
       return res.status(404).json({ success: false, message: 'Student not found' });
     }
@@ -100,9 +100,11 @@ export const getStudentsByCourse = async (req, res) => {
 export const getStudentsByCourseAndGroup = async (req, res) => {
   try {
     const { courseCode, group } = req.params;
+    // Both conditions must hold for the SAME course entry. Matching them
+    // separately also returned students who take this course in another group
+    // and some other course in this group.
     const students = await Student.find({
-      'courses.code': courseCode,
-      'courses.group': group
+      courses: { $elemMatch: { code: courseCode, group } }
     }).populate('accountId', 'name email phoneNumber');
 
     res.json({ success: true, data: students });

@@ -1,6 +1,12 @@
 import React, { useEffect, useState } from "react";
 import Swal from "sweetalert2";
 import { professorAPI, courseAPI } from "../../services/api";
+import { PillButton } from "../admin/editorial/AdminLayout";
+import { DialogShell, ChoiceList, ChoiceRow, GroupPicker, DialogNote, Spinner } from "../admin/editorial/Dialog";
+
+// Groups of `code` the professor already teaches
+const taughtGroups = (professor, code) =>
+  (professor?.courses || []).filter((c) => c.code === code).map((c) => c.group);
 
 // ── Assign course to professor ─────────────────────────────────────────────
 export const AssignCourseModal = ({ professor, onClose, onDone }) => {
@@ -22,14 +28,14 @@ export const AssignCourseModal = ({ professor, onClose, onDone }) => {
       .catch(console.error);
   }, []);
 
-  const handleCourseChange = (e) => {
-    const opt = e.target.options[e.target.selectedIndex];
-    const code = opt.getAttribute("data-id") || "";
-    const coursename = e.target.value;
-    setSelected({ coursename, code, group: "" });
-    const course = allCourses.find((c) => c.code === code);
-    setAllGroups(course?.groups || []);
+  const chooseCourse = (course) => {
+    setSelected({ coursename: course.courseName, code: course.code, group: "" });
+    setAllGroups(course.groups || []);
   };
+
+  const course = allCourses.find((c) => c.code === selected.code);
+  const taught = taughtGroups(professor, selected.code);
+  const openGroups = allGroups.filter((g) => !taught.includes(g));
 
   const handleSubmit = async () => {
     if (!selected.coursename || !selected.group || !selected.code) {
@@ -63,74 +69,63 @@ export const AssignCourseModal = ({ professor, onClose, onDone }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm flex justify-center items-center p-6">
-      <div className="w-full max-w-[480px]  rounded-lg t-card shadow-2xl p-8">
-        <div className="flex justify-between items-center mb-6 t-divider pb-5">
-          <div>
-            <h4 className="text-lg font-bold ">Assign Course</h4>
-            <p className="t-text-muted text-sm mt-0.5">
-              Link a course to this professor
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-xl t-icon-btn t-text-muted transition-all border-none cursor-pointer"
-          >
-            <i className="fa-solid fa-xmark text-lg"></i>
-          </button>
-        </div>
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold ">Course</label>
-            <select
-              className="w-full px-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all cursor-pointer"
-              onChange={handleCourseChange}
-              disabled={loading}
-              value={selected.coursename}
-            >
-              <option value="">Choose a course...</option>
-              {allCourses.map((c, i) => (
-                <option key={c._id || i} value={c.courseName} data-id={c.code}>
-                  {c.courseName} ({c.code})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold ">Group</label>
-            <select
-              className="w-full px-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all cursor-pointer disabled:opacity-50"
-              onChange={(e) =>
-                setSelected((p) => ({ ...p, group: e.target.value }))
-              }
-              disabled={loading || !selected.code}
-              value={selected.group}
-            >
-              <option value="">
-                {!selected.code ? "Select a course first" : "Choose a group..."}
-              </option>
-              {allGroups.map((g, i) => (
-                <option key={i} value={g}>
-                  Group: {g}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button
-            onClick={handleSubmit}
-            disabled={loading || !selected.group}
-            className="w-full py-3 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-xl transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 border-none cursor-pointer mt-2"
-          >
-            {loading ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-            ) : (
-              <i className="fa-solid fa-link text-sm"></i>
-            )}
-            {loading ? "Assigning..." : "Assign to Professor"}
-          </button>
-        </div>
-      </div>
-    </div>
+    <DialogShell
+      id="dlg-assign-prof-course"
+      kicker="Teaching"
+      title="Assign a course"
+      prep="to"
+      name={professor?.name}
+      onClose={onClose}
+      busy={loading}
+      footer={
+        <>
+          <PillButton variant="quiet" onClick={onClose} disabled={loading}>Cancel</PillButton>
+          <PillButton variant="solid" onClick={handleSubmit} disabled={loading || !selected.group}>
+            {loading && <Spinner />}
+            {loading ? "Assigning…" : "Assign course"}
+          </PillButton>
+        </>
+      }
+    >
+      <fieldset className="border-0 p-0 m-0">
+        <legend className="text-xs font-semibold text-ed-muted mb-1.5">Course</legend>
+        {allCourses.length === 0 ? (
+          <p className="m-0 text-sm italic text-ed-muted">No courses to show yet.</p>
+        ) : (
+          <ChoiceList>
+            {allCourses.map((c) => {
+              const groups = c.groups || [];
+              const mine = taughtGroups(professor, c.code);
+              const full = groups.length > 0 && groups.every((g) => mine.includes(g));
+              const n = groups.length;
+              return (
+                <ChoiceRow
+                  key={c._id || c.code}
+                  code={c.code}
+                  label={c.courseName}
+                  on={selected.code === c.code}
+                  disabled={full || loading}
+                  meta={full ? `Teaching · ${mine.join(", ")}` : `${n} ${n === 1 ? "group" : "groups"}`}
+                  onClick={() => chooseCourse(c)}
+                />
+              );
+            })}
+          </ChoiceList>
+        )}
+      </fieldset>
+      <GroupPicker
+        course={course}
+        groups={openGroups}
+        group={selected.group}
+        setGroup={(g) => setSelected((p) => ({ ...p, group: g }))}
+        disabled={loading}
+      />
+      {course && taught.length > 0 && (
+        <DialogNote tone="info" icon="fa-circle-info">
+          Already teaching {taught.length === 1 ? "group" : "groups"} {taught.join(", ")} of this course.
+        </DialogNote>
+      )}
+    </DialogShell>
   );
 };
 
@@ -138,6 +133,14 @@ export const AssignCourseModal = ({ professor, onClose, onDone }) => {
 export const RemoveCourseModal = ({ professor, onClose, onDone }) => {
   const [selected, setSelected] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // One row per course code: removal is by code, so it drops every group of it
+  const list = [];
+  (professor?.courses || []).forEach((c) => {
+    const row = list.find((r) => r.code === c.code);
+    if (row) row.groups.push(c.group);
+    else list.push({ code: c.code, coursename: c.coursename, groups: [c.group] });
+  });
 
   const handleSubmit = async () => {
     if (!selected) {
@@ -167,64 +170,49 @@ export const RemoveCourseModal = ({ professor, onClose, onDone }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm flex justify-center items-center p-6">
-      <div className="w-full max-w-[480px]  rounded-lg t-card shadow-2xl p-8">
-        <div className="flex justify-between items-center mb-6 t-divider pb-5">
-          <div>
-            <h4 className="text-lg font-bold ">Remove Course</h4>
-            <p className="t-text-muted text-sm mt-0.5">
-              Unassign a course from this professor
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-xl t-icon-btn t-text-muted transition-all border-none cursor-pointer"
-          >
-            <i className="fa-solid fa-xmark text-lg"></i>
-          </button>
-        </div>
-        <div className="flex flex-col gap-5">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold ">
-              Select Course to Remove
-            </label>
-            <select
-              onChange={(e) => setSelected(e.target.value)}
-              value={selected}
-              disabled={loading}
-              className="w-full px-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all cursor-pointer"
-            >
-              <option value="">Choose an assigned course...</option>
-              {professor?.courses?.map((c, i) => (
-                <option key={i} value={c.code}>
-                  {c.coursename} (Group: {c.group})
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="bg-red-50 border border-red-100 rounded-xl p-4 flex items-start gap-3">
-            <div className="w-8 h-8 bg-red-100 rounded-lg t-card flex items-center justify-center text-red-500 flex-shrink-0">
-              <i className="fa-solid fa-triangle-exclamation text-sm"></i>
-            </div>
-            <p className=" text-xs leading-relaxed">
-              This removes the professor's access to this course. Existing
-              attendance records are kept.
-            </p>
-          </div>
-          <button
-            onClick={handleSubmit}
-            disabled={loading || !selected}
-            className="w-full py-3 bg-red-500 hover:bg-red-600 text-white text-sm font-semibold rounded-xl transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2 border-none cursor-pointer"
-          >
-            {loading ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin"></div>
-            ) : (
-              <i className="fa-solid fa-trash-can text-sm"></i>
-            )}
-            {loading ? "Removing..." : "Confirm Removal"}
-          </button>
-        </div>
-      </div>
-    </div>
+    <DialogShell
+      id="dlg-remove-prof-course"
+      kicker="Teaching"
+      danger
+      title="Remove a course"
+      prep="from"
+      name={professor?.name}
+      onClose={onClose}
+      busy={loading}
+      footer={
+        <>
+          <PillButton variant="quiet" onClick={onClose} disabled={loading}>Cancel</PillButton>
+          <PillButton variant="danger" onClick={handleSubmit} disabled={loading || !selected}>
+            {loading && <Spinner />}
+            {loading ? "Removing…" : "Remove course"}
+          </PillButton>
+        </>
+      }
+    >
+      <fieldset className="border-0 p-0 m-0">
+        <legend className="text-xs font-semibold text-ed-muted mb-1.5">Course to remove</legend>
+        {list.length === 0 ? (
+          <p className="m-0 text-sm italic text-ed-muted">This professor has no courses assigned.</p>
+        ) : (
+          <ChoiceList>
+            {list.map((c) => (
+              <ChoiceRow
+                key={c.code}
+                code={c.code}
+                label={c.coursename}
+                meta={`${c.groups.length === 1 ? "Group" : "Groups"} ${c.groups.join(", ")}`}
+                on={selected === c.code}
+                disabled={loading}
+                onClick={() => setSelected(c.code)}
+              />
+            ))}
+          </ChoiceList>
+        )}
+      </fieldset>
+      <DialogNote>
+        The professor will no longer teach this course. If they teach it in more than one group, every
+        group is removed.
+      </DialogNote>
+    </DialogShell>
   );
 };

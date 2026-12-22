@@ -28,7 +28,10 @@ api.interceptors.request.use(
 api.interceptors.response.use(
   (response) => response.data,
   (error) => {
-    if (error.response?.status === 401) {
+    // A 401 from the login call itself just means wrong credentials: let the
+    // login page show the message instead of reloading it.
+    const isLoginCall = error.config?.url?.includes('/auth/login');
+    if (error.response?.status === 401 && !isLoginCall) {
       // Token expired or invalid
       localStorage.removeItem('edugate_auth_token');
       localStorage.removeItem('edugate_current_user');

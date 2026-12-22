@@ -3,7 +3,7 @@ import { ProfessorsubjectAttendance } from "./ProfessorsubjectAttendance";
 import { ProfessorGenerateQrCode } from "./ProfessorGenerateQrCode";
 import { ProfessorGenerateForm } from "./ProfessorGenerateForm";
 import QRCode from "qrcode.react";
-import EduGateLogo from "../../images/EduGateLogo.png";
+import EduGateLogo from "../EduGateLogo";
 import CoverImage from "../../images/LoginBackGround.png";
 import { useNavigate } from "react-router-dom";
 import authService from "../../services/authService";
@@ -106,7 +106,7 @@ export const ProfessorHomePage = ({ baseUrl, setStudentAttendanceCourse }) => {
           </div>
         </div>
         <div className="flex items-center gap-3">
-          <img src={EduGateLogo} alt="EduGate" className="h-7 object-contain hidden sm:block" style={{ opacity: 0.7 }} />
+          <EduGateLogo className="h-7 w-7 hidden sm:block text-[#0F2A3D]" />
           <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[10px] font-bold uppercase tracking-widest"
             style={{ background: "rgba(37,99,235,0.08)", border: "1px solid rgba(37,99,235,0.2)", color: "#2563eb" }}>
             <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />

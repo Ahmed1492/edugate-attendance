@@ -25,6 +25,7 @@ app.use(async (req, res, next) => {
 
 const ALLOWED_ORIGINS = [
   'http://localhost:3000',
+  'http://localhost:3002',
   'http://localhost:3001',
   'https://edugate-attendance.vercel.app',
   process.env.CLIENT_URL,

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { NavLink, useNavigate, useLocation, Outlet } from "react-router-dom";
-import EduGateLogo from "../../images/EduGateLogo.png";
+import EduGateLogo from "../EduGateLogo";
 import authService from "../../services/authService";
 import { professorAPI } from "../../services/api";
 
@@ -39,74 +39,73 @@ export const ProfessorLayout = () => {
   return (
     <div className="flex h-screen overflow-hidden" style={{ background: "#eef2f7" }}>
 
-      {/* ── Sidebar ── */}
-      <aside className="flex flex-col flex-shrink-0 transition-all duration-300"
-        style={{ width: collapsed ? "72px" : "240px", background: "#ffffff", borderRight: "1px solid #dde3ed", boxShadow: "2px 0 8px rgba(15,23,42,0.06)" }}>
+      {/* ── Sidebar (teal Editorial professor theme) ── */}
+      <aside className="editorial prof-theme flex flex-col flex-shrink-0 transition-[width] duration-300 bg-ed-bg border-r border-ed-line text-ed-ink"
+        style={{ width: collapsed ? "76px" : "248px" }}>
 
-        {/* Logo */}
-        <div className="flex items-center gap-3 px-4 py-5" style={{ borderBottom: "1px solid #eef2f7" }}>
-          <img src={EduGateLogo} alt="EduGate" className="w-8 h-8 object-contain flex-shrink-0" />
+        {/* Wordmark */}
+        <div className={`flex items-center gap-2.5 pt-[22px] pb-[18px] border-b-[1.5px] border-ed-ink ${collapsed ? "justify-center px-2" : "px-[20px]"}`}>
+          <EduGateLogo className="w-8 h-8 flex-shrink-0 text-ed-ink" />
           {!collapsed && (
             <div className="overflow-hidden">
-              <p className="text-sm font-bold leading-none" style={{ color: "#0f172a" }}>EduGate</p>
-              <p className="text-[10px] mt-0.5" style={{ color: "#8a99b0" }}>Professor Portal</p>
+              <p className="font-display text-[22px] font-semibold leading-none tracking-[-0.01em]">
+                Edugate<span className="text-ed-accent">.</span>
+              </p>
+              <p className="mt-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ed-muted">Professor portal</p>
             </div>
           )}
         </div>
 
-        {/* Professor info */}
-        {!collapsed && (
-          <div className="mx-3 my-3 p-3 rounded-xl" style={{ background: "linear-gradient(135deg,#eff6ff,#f5f3ff)", border: "1px solid #dbeafe" }}>
-            <div className="flex items-center gap-2.5">
-              <div className="w-9 h-9 rounded-xl flex items-center justify-center text-white font-bold text-sm flex-shrink-0"
-                style={{ background: "linear-gradient(135deg,#2563eb,#4f46e5)" }}>
-                {prof?.name?.[0]?.toUpperCase() || "P"}
-              </div>
-              <div className="min-w-0">
-                <p className="text-xs font-bold truncate" style={{ color: "#0f172a" }}>Dr. {prof?.name || "—"}</p>
-                <p className="text-[10px]" style={{ color: "#8a99b0" }}>{courseCount} course{courseCount !== 1 ? "s" : ""}</p>
-              </div>
+        {/* Professor */}
+        <div className={`flex items-center gap-2.5 py-[16px] border-b border-ed-line ${collapsed ? "justify-center px-2" : "px-[20px]"}`}
+          title={collapsed ? `Dr. ${prof?.name || "—"}` : undefined}>
+          <span className="w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 font-display text-lg bg-ed-accent-soft text-ed-accent">
+            {prof?.name?.[0]?.toUpperCase() || "P"}
+          </span>
+          {!collapsed && (
+            <div className="min-w-0">
+              <p className="text-sm font-semibold truncate">Dr. {prof?.name || "—"}</p>
+              <p className="text-xs text-ed-muted">{courseCount} course{courseCount !== 1 ? "s" : ""}</p>
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
         {/* Nav links */}
-        <nav className="flex flex-col gap-1 px-2 flex-1 pt-2">
+        <nav aria-label="Professor" className="flex flex-col gap-1 px-[12px] flex-1 pt-[16px]">
+          {!collapsed && <p className="px-[12px] pb-1.5 text-[10px] font-semibold uppercase tracking-[0.16em] text-ed-muted">Menu</p>}
           {NAV.map(({ to, label, icon, exact }) => (
-            <NavLink key={to} to={to} end={exact}
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all no-underline"
-              style={({ isActive }) => ({
-                background: isActive ? "linear-gradient(135deg,#2563eb,#4f46e5)" : "transparent",
-                color: isActive ? "#ffffff" : "#3d5068",
-                boxShadow: isActive ? "0 4px 12px rgba(37,99,235,0.25)" : "none",
-              })}
-              onMouseEnter={e => { if (!e.currentTarget.style.background.includes("gradient")) e.currentTarget.style.background = "#f7f9fc"; }}
-              onMouseLeave={e => { if (!e.currentTarget.style.background.includes("gradient")) e.currentTarget.style.background = "transparent"; }}
+            <NavLink key={to} to={to} end={exact} title={collapsed ? label : undefined}
+              className={({ isActive }) =>
+                `group flex items-center gap-[12px] h-11 rounded-full text-sm no-underline transition-colors ${
+                  collapsed ? "justify-center" : "px-[14px]"
+                } ${isActive
+                  ? "bg-ed-ink text-ed-bg hover:text-ed-bg font-semibold"
+                  : "text-ed-ink hover:text-ed-ink font-medium hover:bg-ed-soft"}`
+              }
             >
-              <i className={`fa-solid ${icon} text-sm flex-shrink-0 ${collapsed ? "mx-auto" : ""}`} />
-              {!collapsed && <span className="truncate">{label}</span>}
+              {({ isActive }) => (
+                <>
+                  <i aria-hidden="true" className={`fa-solid ${icon} text-[13px] w-4 text-center flex-shrink-0 ${isActive ? "text-ed-accent-soft" : "text-ed-muted group-hover:text-ed-accent"}`} />
+                  {!collapsed && <span className="truncate">{label}</span>}
+                </>
+              )}
             </NavLink>
           ))}
-
-                  </nav>
+        </nav>
 
         {/* Bottom: collapse + logout */}
-        <div className="px-2 pb-4 flex flex-col gap-1">
-          <button onClick={() => setCollapsed(p => !p)}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer border-none w-full"
-            style={{ background: "transparent", color: "#8a99b0" }}
-            onMouseEnter={e => e.currentTarget.style.background = "#f7f9fc"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-            <i className={`fa-solid ${collapsed ? "fa-chevron-right" : "fa-chevron-left"} text-sm flex-shrink-0 ${collapsed ? "mx-auto" : ""}`} />
+        <div className="px-[12px] pt-[12px] pb-[16px] flex flex-col gap-1 border-t border-ed-line">
+          <button type="button" onClick={() => setCollapsed(p => !p)}
+            aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+            className={`flex items-center gap-[12px] h-10 rounded-full text-[13px] font-medium cursor-pointer border-0 w-full bg-transparent text-ed-muted hover:bg-ed-soft hover:text-ed-ink transition-colors ${collapsed ? "justify-center" : "px-[14px]"}`}>
+            <i aria-hidden="true" className={`fa-solid ${collapsed ? "fa-chevron-right" : "fa-chevron-left"} text-xs w-4 text-center flex-shrink-0`} />
             {!collapsed && <span>Collapse</span>}
           </button>
-          <button onClick={handleLogout}
-            className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold transition-all cursor-pointer border-none w-full"
-            style={{ background: "transparent", color: "#ef4444" }}
-            onMouseEnter={e => e.currentTarget.style.background = "#fee2e2"}
-            onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-            <i className={`fa-solid fa-right-from-bracket text-sm flex-shrink-0 ${collapsed ? "mx-auto" : ""}`} />
-            {!collapsed && <span>Logout</span>}
+          <button type="button" onClick={handleLogout}
+            aria-label={collapsed ? "Sign out" : undefined}
+            className={`flex items-center gap-[12px] h-10 rounded-full text-[13px] font-semibold cursor-pointer border w-full bg-transparent text-ed-ink border-ed-ink hover:bg-ed-ink hover:text-ed-bg transition-colors ${collapsed ? "justify-center" : "px-[14px]"}`}>
+            <i aria-hidden="true" className="fa-solid fa-right-from-bracket text-xs w-4 text-center flex-shrink-0" />
+            {!collapsed && <span>Sign out</span>}
           </button>
         </div>
       </aside>

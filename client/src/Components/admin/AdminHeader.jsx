@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import EduGateLogo from "../../images/EduGateLogo.png";
+import EduGateLogo from "../EduGateLogo";
 import authService from "../../services/authService";
 import { useTheme } from "../../context/ThemeContext";
 
@@ -212,7 +212,7 @@ export const AdminHeader = ({ decodedToken }) => {
       {/* Top bar */}
       <div className="flex items-center justify-between px-4 md:px-6 py-3 t-divider bg-gray-800 text-white">
         <div className="flex items-center gap-3">
-          <img src={EduGateLogo} alt="EduGate" className="h-7 object-contain" />
+          <EduGateLogo className="h-7 w-7 text-white" />
           <div>
             <p className="text-xs t-text-muted leading-none">Welcome back,</p>
             <p className="text-sm font-bold  leading-tight text-white">

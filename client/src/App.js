@@ -15,6 +15,7 @@ import { AdminStudentCourse } from "./Components/admin/AdminStudentCourse";
 import { AdminStudentList } from "./Components/admin/AdminStudentList";
 import { AdminProfessorStatus } from "./Components/admin/AdminProfessorStatus";
 import { UserProfilePage } from "./Components/admin/UserProfilePage";
+import { AdminLayout } from "./Components/admin/editorial/AdminLayout";
 
 import { ProfessorLayout } from "./Components/professor/ProfessorLayout";
 import { ProfessorDashboard } from "./Components/professor/ProfessorDashboard";
@@ -24,63 +25,9 @@ import { ProfessorAttendancePage } from "./Components/professor/ProfessorAttenda
 import { StudentAttendance } from "./Components/professor/StudentAttendance";
 
 import authService from "./services/authService";
-import { edugateSystem } from "./data";
-
-// ── localStorage init / migration ─────────────────────────────────────────
-const existing = localStorage.getItem("edugateSystem");
-if (!existing) {
-  localStorage.setItem("edugateSystem", JSON.stringify(edugateSystem));
-} else {
-  try {
-    const stored = JSON.parse(existing);
-    let changed = false;
-
-    edugateSystem.admin_prof_accounts.forEach(account => {
-      if (!stored.admin_prof_accounts.some(a => a.id === account.id)) {
-        stored.admin_prof_accounts.push(account);
-        changed = true;
-      }
-    });
-    edugateSystem.student_accounts.forEach(account => {
-      if (!stored.student_accounts.some(a => a.id === account.id)) {
-        stored.student_accounts.push(account);
-        changed = true;
-      }
-    });
-
-    stored.student?.forEach(student => {
-      const numCourses = student.courses?.length || 0;
-      const raw = student.studentAttend;
-      let attend2D;
-      if (!raw || !Array.isArray(raw)) {
-        attend2D = Array.from({ length: numCourses }, () => new Array(14).fill(false));
-        changed = true;
-      } else if (numCourses > 0 && !Array.isArray(raw[0])) {
-        attend2D = Array.from({ length: numCourses }, (_, i) =>
-          i === 0
-            ? raw.slice(0, 14).concat(new Array(Math.max(0, 14 - raw.length)).fill(false))
-            : new Array(14).fill(false)
-        );
-        changed = true;
-      } else {
-        attend2D = (raw || []).map(row =>
-          Array.isArray(row)
-            ? row.slice(0, 14).concat(new Array(Math.max(0, 14 - row.length)).fill(false))
-            : new Array(14).fill(false)
-        );
-        while (attend2D.length < numCourses) {
-          attend2D.push(new Array(14).fill(false));
-          changed = true;
-        }
-      }
-      student.studentAttend = attend2D;
-    });
-
-    if (changed) localStorage.setItem("edugateSystem", JSON.stringify(stored));
-  } catch (e) {
-    localStorage.setItem("edugateSystem", JSON.stringify(edugateSystem));
-  }
-}
+// The old localStorage mock database (src/data.js, with plain-text passwords)
+// is no longer seeded: all data now comes from the API. Clear any old copy.
+localStorage.removeItem("edugateSystem");
 
 // ── Smart root redirect based on role ─────────────────────────────────────
 const RootRedirect = () => {
@@ -103,6 +50,9 @@ const ConditionalNavbar = () => {
   const shouldHideNavbar = () => {
     // Check exact matches first
     if (hideNavbarPaths.includes(location.pathname)) return true;
+
+    // Admin pages have their own header (AdminLayout)
+    if (location.pathname.startsWith("/admin")) return true;
 
     // Check for attendance pattern: /prof/Attendance/{coursename}/{group}
     if (location.pathname.startsWith("/prof/Attendance/") && location.pathname.split("/").length === 4) {
@@ -132,13 +82,16 @@ function App() {
         <Route path="/login" element={<Login setAuth={setAuth} />} />
 
         {/* Admin only */}
-        <Route path="/admin" element={<ProtectedRoute roles="Admin"><AdminDashboard auth={auth} baseUrl={baseUrl} /></ProtectedRoute>} />
-        <Route path="/admin/profAccount" element={<ProtectedRoute roles="Admin"><AdminProfessorsAccount baseUrl={baseUrl} /></ProtectedRoute>} />
-        <Route path="/admin/profStatus" element={<ProtectedRoute roles="Admin"><AdminProfessorStatus baseUrl={baseUrl} /></ProtectedRoute>} />
-        <Route path="/admin/stdAccount" element={<ProtectedRoute roles="Admin"><AdminStudentAccount baseUrl={baseUrl} /></ProtectedRoute>} />
-        <Route path="/admin/stdCourse" element={<ProtectedRoute roles="Admin"><AdminStudentCourse baseUrl={baseUrl} /></ProtectedRoute>} />
-        <Route path="/admin/stdList" element={<ProtectedRoute roles="Admin"><AdminStudentList baseUrl={baseUrl} /></ProtectedRoute>} />
-        <Route path="/admin/profile/:userId" element={<ProtectedRoute roles="Admin"><UserProfilePage /></ProtectedRoute>} />
+        {/* Every admin page shares the Editorial layout (header + theme) */}
+        <Route path="/admin" element={<ProtectedRoute roles="Admin"><AdminLayout /></ProtectedRoute>}>
+          <Route index element={<AdminDashboard auth={auth} baseUrl={baseUrl} />} />
+          <Route path="profAccount" element={<AdminProfessorsAccount baseUrl={baseUrl} />} />
+          <Route path="profStatus" element={<AdminProfessorStatus baseUrl={baseUrl} />} />
+          <Route path="stdAccount" element={<AdminStudentAccount baseUrl={baseUrl} />} />
+          <Route path="stdCourse" element={<AdminStudentCourse baseUrl={baseUrl} />} />
+          <Route path="stdList" element={<AdminStudentList baseUrl={baseUrl} />} />
+          <Route path="profile/:userId" element={<UserProfilePage />} />
+        </Route>
 
         {/* Professor only */}
         <Route path="/prof" element={<ProtectedRoute roles="Doctor"><ProfessorLayout /></ProtectedRoute>}>

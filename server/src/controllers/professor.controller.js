@@ -1,4 +1,5 @@
 import Professor from '../../db/models/Professor.model.js';
+import Course from '../../db/models/Course.model.js';
 
 export const getAllProfessors = async (req, res) => {
   try {
@@ -11,7 +12,7 @@ export const getAllProfessors = async (req, res) => {
 
 export const getProfessorById = async (req, res) => {
   try {
-    const professor = await Professor.findById(req.params.id).populate('accountId');
+    const professor = await Professor.findById(req.params.id).populate('accountId', 'name email phoneNumber username');
     if (!professor) {
       return res.status(404).json({ success: false, message: 'Professor not found' });
     }
@@ -50,6 +51,18 @@ export const addCourseToProfessor = async (req, res) => {
     const professor = await Professor.findById(id);
     if (!professor) {
       return res.status(404).json({ success: false, message: 'Professor not found' });
+    }
+
+    // The course must exist and actually offer the requested group
+    const catalogue = await Course.findOne({ code: String(course.code || '').toUpperCase() });
+    if (!catalogue) {
+      return res.status(400).json({ success: false, message: 'Course not found' });
+    }
+    if (!catalogue.groups.includes(course.group)) {
+      return res.status(400).json({
+        success: false,
+        message: `${catalogue.code} has no group ${course.group}. Available: ${catalogue.groups.join(', ') || 'none'}`
+      });
     }
 
     // Check if course already exists

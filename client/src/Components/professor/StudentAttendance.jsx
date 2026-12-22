@@ -1,39 +1,47 @@
-import React, { useEffect, useState } from "react";
-import { useParams, useNavigate } from "react-router-dom";
+import React, { useCallback, useEffect, useState } from "react";
+import { useParams, useNavigate, useOutletContext } from "react-router-dom";
 import { studentAPI, attendanceAPI } from "../../services/api";
 import Swal from "sweetalert2";
-import InstructionNote from "../shared/InstructionNote";
+import { showToast } from "../../utils/toast";
+import { PillButton } from "../admin/editorial/AdminLayout";
+import { AttendanceCourseCard, courseKey } from "./ProfessorAttendancePage";
 
 const WEEKS = 14;
+const PAGE = 24;
+const KICKER = "text-xs font-semibold uppercase tracking-[0.14em] text-ed-muted";
 
-const scoreColor = (count) => {
-  const pct = count / WEEKS;
-  if (pct >= 0.75) return { text: "#059669", bg: "#d1fae5", border: "#a7f3d0" };
-  if (pct >= 0.5)  return { text: "#d97706", bg: "#fef3c7", border: "#fde68a" };
-  return              { text: "#ef4444", bg: "#fee2e2", border: "#fca5a5" };
-};
+// Score pill against weeks held so far
+const rateTone = (p) =>
+  p >= 75 ? "bg-ed-success-soft text-ed-success" : p >= 50 ? "bg-ed-warn-soft text-ed-warn" : "bg-ed-danger-soft text-ed-danger";
 
-const AVATAR_COLORS = [
-  "#2563eb","#7c3aed","#059669","#d97706","#db2777",
-  "#0ea5e9","#6366f1","#10b981","#f59e0b","#ec4899",
-];
+const initialsOf = (name = "") =>
+  name.split(" ").filter(Boolean).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
 
 export const StudentAttendance = () => {
   const { group: groupId, coursename: courseName } = useParams();
+  const { prof } = useOutletContext() || {};
   const [allStudents, setAllStudents] = useState([]);
-  const [loading, setLoading]         = useState(true);
-  const [error, setError]             = useState(null);
-  const [sortKey, setSortKey]         = useState("name");
-  const [sortDir, setSortDir]         = useState("asc");
-  const [search, setSearch]           = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [sortKey, setSortKey] = useState("name");
+  const [sortDir, setSortDir] = useState("asc");
+  const [search, setSearch] = useState("");
+  const [visible, setVisible] = useState(PAGE);
+  const [saving, setSaving] = useState({}); // "studentId|week" -> true while saving
+  const [status, setStatus] = useState("");
   const navigate = useNavigate();
 
+  const courses = prof?.courses || [];
+  const course = courses.find((c) => (c.code === courseName || c.coursename === courseName) && c.group === groupId);
+  const title = course?.coursename || courseName;
+  const code = course?.code || courseName;
+
   const toggleSort = (key) => {
-    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
     else { setSortKey(key); setSortDir("asc"); }
   };
 
-  const loadStudents = async () => {
+  const loadStudents = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -50,14 +58,15 @@ export const StudentAttendance = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [courseName, groupId]);
 
-  useEffect(() => { loadStudents(); }, [courseName, groupId]);
+  useEffect(() => { loadStudents(); setVisible(PAGE); setStatus(""); }, [loadStudents]);
+
+  const slotOf = (student) =>
+    (student.courses || []).findIndex((c) => (c.coursename === courseName || c.code === courseName) && c.group === groupId);
 
   const getWeekAttendance = (student) => {
-    const idx = student.courses.findIndex(c => 
-      (c.coursename === courseName || c.code === courseName) && c.group === groupId
-    );
+    const idx = slotOf(student);
     if (idx === -1) return new Array(WEEKS).fill(false);
     const raw = student?.studentAttend;
     if (!raw || !Array.isArray(raw) || !raw[idx]) return new Array(WEEKS).fill(false);
@@ -67,328 +76,280 @@ export const StudentAttendance = () => {
   };
 
   const toggleWeek = async (student, weekIndex) => {
-    const idx = student.courses.findIndex(c => 
-      (c.coursename === courseName || c.code === courseName) && c.group === groupId
-    );
+    const idx = slotOf(student);
     if (idx === -1) return;
 
     const weeks = getWeekAttendance(student);
     const newValue = !weeks[weekIndex];
+    const key = `${student._id}|${weekIndex}`;
+    if (saving[key]) return;
+    setSaving((p) => ({ ...p, [key]: true }));
 
     try {
       await attendanceAPI.update(student._id, idx, weekIndex, newValue);
-      setAllStudents(prev => prev.map(s => {
+      setAllStudents((prev) => prev.map((s) => {
         if (s._id !== student._id) return s;
         const newAttend = [...(s.studentAttend || [])];
-        if (!newAttend[idx]) newAttend[idx] = new Array(WEEKS).fill(false);
+        newAttend[idx] = newAttend[idx] ? [...newAttend[idx]] : new Array(WEEKS).fill(false);
         newAttend[idx][weekIndex] = newValue;
         return { ...s, studentAttend: newAttend };
       }));
+      setStatus(`${student.studentname} marked ${newValue ? "Present" : "Absent"} — Week ${weekIndex + 1}`);
 
       // Toast alert — top-right, auto-dismiss, no click needed
-      Swal.mixin({
-        toast: true,
-        position: "top-end",
-        showConfirmButton: false,
-        timer: 1800,
-        timerProgressBar: true,
-        didOpen: (toast) => {
-          toast.onmouseenter = Swal.stopTimer;
-          toast.onmouseleave = Swal.resumeTimer;
-        },
-      }).fire({
-        icon: newValue ? "success" : "info",
-        title: newValue
-          ? `<span style="font-size:13px"><b>${student.studentname}</b> marked <span style="color:#059669">Present</span> — Week ${weekIndex + 1}</span>`
-          : `<span style="font-size:13px"><b>${student.studentname}</b> marked <span style="color:#6b7280">Absent</span> — Week ${weekIndex + 1}</span>`,
-      });
+      showToast(
+        `${student.studentname} marked ${newValue ? "Present" : "Absent"} — Week ${weekIndex + 1}`,
+        newValue ? "success" : "info",
+        { timer: 1800 }
+      );
     } catch (error) {
-      console.error('Failed to update attendance:', error);
+      console.error("Failed to update attendance:", error);
       Swal.fire({ icon: "error", title: "Error", text: "Failed to update attendance" });
+    } finally {
+      setSaving((p) => { const n = { ...p }; delete n[key]; return n; });
     }
   };
 
+  const goBack = () => navigate(-1);
+
+  const shell = (content) => (
+    <div className="editorial prof-theme bg-ed-bg text-ed-ink min-h-full px-[20px] md:px-[40px] pb-14">
+      <div className="max-w-[1320px] mx-auto">{content}</div>
+    </div>
+  );
+
   // ── Loading ──
-  if (loading) return (
-    <div className="flex items-center justify-center h-full min-h-screen" style={{ background: "#eef2f7" }}>
-      <div className="flex flex-col items-center gap-3">
-        <div className="w-10 h-10 border-[3px] border-blue-200 border-t-blue-500 rounded-full animate-spin" />
-        <p className="text-sm font-medium" style={{ color: "#8a99b0" }}>Loading attendance data…</p>
-      </div>
+  if (loading) return shell(
+    <div role="status" className="min-h-[60vh] flex flex-col items-center justify-center gap-[12px]">
+      <div className="w-10 h-10 rounded-full border-[3px] border-ed-line border-t-ed-accent animate-spin" aria-hidden="true" />
+      <p className="text-sm text-ed-muted">Loading attendance data…</p>
     </div>
   );
 
   // ── Error ──
-  if (error) return (
-    <div className="flex items-center justify-center h-full min-h-screen" style={{ background: "#eef2f7" }}>
-      <div className="flex flex-col items-center gap-4 text-center max-w-sm px-6">
-        <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: "#fee2e2", border: "1px solid #fca5a5" }}>
-          <i className="fa-solid fa-triangle-exclamation text-2xl text-red-500" />
-        </div>
-        <div>
-          <p className="text-base font-bold" style={{ color: "#0f172a" }}>Something went wrong</p>
-          <p className="text-sm mt-1" style={{ color: "#8a99b0" }}>{error}</p>
-        </div>
-        <div className="flex gap-3">
-          <button onClick={() => navigate(-1)}
-            className="px-4 py-2 rounded-xl text-sm font-semibold cursor-pointer border-none transition-all"
-            style={{ background: "#eef2f7", color: "#3d5068" }}>
-            ← Go Back
-          </button>
-          <button onClick={loadStudents}
-            className="px-4 py-2 rounded-xl text-sm font-semibold text-white cursor-pointer border-none transition-all"
-            style={{ background: "linear-gradient(135deg,#2563eb,#4f46e5)" }}>
-            Try Again
-          </button>
+  if (error) return shell(
+    <div role="alert" className="min-h-[60vh] flex items-center justify-center">
+      <div className="bg-ed-paper border border-ed-line rounded-[6px] px-6 py-10 max-w-[420px] w-full text-center">
+        <span aria-hidden="true" className="mx-auto w-12 h-12 rounded-full bg-ed-danger-soft text-ed-danger flex items-center justify-center">
+          <i className="fa-solid fa-triangle-exclamation" />
+        </span>
+        <p className="mt-[16px] font-display text-[24px]">Something went wrong</p>
+        <p className="mt-1.5 text-sm text-ed-muted">{error}</p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2.5">
+          <PillButton variant="outline" onClick={goBack}>← Go Back</PillButton>
+          <PillButton variant="accent" onClick={loadStudents}>Try Again</PillButton>
         </div>
       </div>
     </div>
   );
 
   // ── Stats ──
-  const totalPresent  = allStudents.reduce((sum, s) => sum + getWeekAttendance(s).filter(Boolean).length, 0);
-  const totalPossible = allStudents.length * WEEKS;
-  const overallPct    = totalPossible > 0 ? Math.round((totalPresent / totalPossible) * 100) : 0;
-  const oc            = scoreColor(overallPct / 100);
+  const rows = allStudents.map((s) => {
+    const weeks = getWeekAttendance(s);
+    return { student: s, weeks, score: weeks.filter(Boolean).length };
+  });
+  // A week counts as held once anyone in the course was marked present in it
+  const held = rows.reduce((h, r) => {
+    let last = 0;
+    r.weeks.forEach((on, w) => { if (on) last = w + 1; });
+    return Math.max(h, last);
+  }, 0);
+  const totalPresent = rows.reduce((sum, r) => sum + r.score, 0);
+  const totalPossible = rows.length * held;
+  const overallPct = totalPossible > 0 ? Math.round((totalPresent / totalPossible) * 100) : 0;
 
-  return (
-    <div className="min-h-screen p-6 md:p-8 flex flex-col gap-5" style={{ background: "#eef2f7" }}>
+  const q = search.trim().toLowerCase();
+  const shown = rows
+    .filter((r) => !q || r.student.studentname?.toLowerCase().includes(q) || r.student.accountId?.username?.toLowerCase().includes(q))
+    .sort((a, b) => {
+      if (sortKey === "name") {
+        const valA = a.student.studentname?.toLowerCase() || "";
+        const valB = b.student.studentname?.toLowerCase() || "";
+        return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
+      }
+      return sortDir === "asc" ? a.score - b.score : b.score - a.score;
+    });
+  const page = shown.slice(0, visible);
 
-      {/* ── Page header ── */}
-      <div className="rounded-2xl px-6 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-        style={{ background: "#ffffff", border: "1px solid #dde3ed", boxShadow: "0 1px 4px rgba(15,23,42,0.07)" }}>
-        <div className="flex items-center gap-4">
-          <button onClick={() => navigate(-1)}
-            className="w-9 h-9 rounded-xl flex items-center justify-center cursor-pointer border-none transition-all flex-shrink-0"
-            style={{ background: "#eef2f7", color: "#3d5068" }}
-            onMouseEnter={e => e.currentTarget.style.background = "#dde3ed"}
-            onMouseLeave={e => e.currentTarget.style.background = "#eef2f7"}>
-            <i className="fa-solid fa-arrow-left text-sm" />
-          </button>
-          <div>
-            <h2 className="text-lg md:text-xl font-bold leading-tight" style={{ color: "#0f172a" }}>{courseName}</h2>
-            <div className="flex items-center gap-2 mt-1 flex-wrap">
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                style={{ background: "#dbeafe", color: "#1e40af" }}>
-                <i className="fa-solid fa-users text-[10px]" /> Group: {groupId}
-              </span>
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold"
-                style={{ background: "#eef2f7", color: "#3d5068" }}>
-                <i className="fa-solid fa-user-graduate text-[10px]" /> {allStudents.length} students
-              </span>
-            </div>
-          </div>
-        </div>
+  const n = allStudents.length;
 
-        {/* Overall stat */}
-        <div className="flex items-center gap-3">
-          <div className="text-right hidden sm:block">
-            <p className="text-xs font-medium" style={{ color: "#8a99b0" }}>Overall Attendance</p>
-            <p className="text-2xl font-bold" style={{ color: oc.text }}>{overallPct}%</p>
-          </div>
-          <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0"
-            style={{ background: "linear-gradient(135deg,#2563eb,#4f46e5)", boxShadow: "0 4px 14px rgba(37,99,235,0.3)" }}>
-            <i className="fa-solid fa-chart-line text-white text-sm" />
-          </div>
-        </div>
-      </div>
-      {/* Instructions */}
-      <InstructionNote
-        title="Student Attendance Management"
-        instructions={[
-          "View attendance records for all students in this course",
-          "Click on attendance checkboxes to mark student presence",
-          "Toggle individual week attendance for each student",
-          "Monitor overall attendance statistics and trends"
-        ]}
-        icon="fas fa-clipboard-user"
-      />
-      {/* ── Summary stats ── */}
-      <div className="grid grid-cols-3 gap-4">
-        {[
-          { label: "Students",    value: allStudents.length, icon: "fa-users",          color: "#2563eb" },
-          { label: "Present",     value: totalPresent,       icon: "fa-circle-check",   color: "#059669" },
-          { label: "Attendance",  value: `${overallPct}%`,   icon: "fa-chart-pie",      color: oc.text   },
-        ].map(({ label, value, icon, color }) => (
-          <div key={label} className="rounded-2xl p-4 flex items-center gap-3"
-            style={{ background: "#ffffff", border: "1px solid #dde3ed", boxShadow: "0 1px 4px rgba(15,23,42,0.07)" }}>
-            <div className="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
-              style={{ background: `${color}15`, border: `1px solid ${color}25` }}>
-              <i className={`fa-solid ${icon} text-sm`} style={{ color }} />
-            </div>
-            <div>
-              <p className="text-xl font-bold leading-none" style={{ color: "#0f172a" }}>{value}</p>
-              <p className="text-xs mt-0.5" style={{ color: "#8a99b0" }}>{label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+  return shell(
+    <>
+      {/* ── Masthead ── */}
+      <section className="pt-10 pb-[22px]">
+        <button
+          type="button"
+          onClick={goBack}
+          className="inline-flex items-center gap-2 h-9 px-3.5 -ml-1 rounded-full border border-ed-line bg-transparent text-[13px] font-semibold text-ed-ink cursor-pointer hover:border-ed-ink transition-colors"
+        >
+          <i className="fa-solid fa-arrow-left text-xs" aria-hidden="true" /> Back
+        </button>
+        <p className={`${KICKER} mt-[20px]`}>Attendance repositories</p>
+        <p className="mt-2 font-display text-[32px] md:text-[44px] leading-[1.05] font-medium tracking-[-0.02em]">
+          Pick a subject, then <em className="text-ed-accent">tap the weeks</em>.
+        </p>
+      </section>
 
-      {/* ── Attendance table ── */}
-      <div className="rounded-2xl overflow-hidden"
-        style={{ background: "#ffffff", border: "1px solid #dde3ed", boxShadow: "0 1px 4px rgba(15,23,42,0.07)" }}>
-
-        {/* Table toolbar */}
-        <div className="px-5 py-3 flex items-center justify-between" style={{ borderBottom: "1px solid #eef2f7" }}>
-          <p className="text-xs font-semibold" style={{ color: "#8a99b0" }}>
-            {search
-              ? `${allStudents.filter(s => s.studentname?.toLowerCase().includes(search.toLowerCase())).length} of ${allStudents.length} students`
-              : `${allStudents.length} students`}
-          </p>
-          <div className="flex items-center gap-2">
-            {/* Search */}
-            <div className="relative">
-              <i className="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-xs pointer-events-none" style={{ color: "#8a99b0" }} />
-              <input
-                value={search}
-                onChange={e => setSearch(e.target.value)}
-                type="text"
-                placeholder="Search student..."
-                className="pl-8 pr-4 py-1.5 rounded-xl text-xs outline-none transition-all"
-                style={{ background: "#f7f9fc", border: "1px solid #dde3ed", color: "#0f172a", width: "180px" }}
-                onFocus={e => e.currentTarget.style.borderColor = "#2563eb"}
-                onBlur={e => e.currentTarget.style.borderColor = "#dde3ed"}
+      {/* ── Course strip ── */}
+      {courses.length > 1 && (
+        <nav aria-label="Courses" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-[12px]">
+          {courses.map((c) => {
+            const on = course && courseKey(c) === courseKey(course);
+            return (
+              <AttendanceCourseCard
+                key={courseKey(c)}
+                course={c}
+                current={!!on}
+                meta={on ? `${n} student${n !== 1 ? "s" : ""} · active` : "Active subject"}
               />
-              {search && (
-                <button onClick={() => setSearch("")}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 border-none bg-transparent cursor-pointer p-0"
-                  style={{ color: "#8a99b0" }}>
-                  <i className="fa-solid fa-xmark text-[10px]" />
-                </button>
-              )}
-            </div>
-            {/* Sort */}
-            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
-              {[
-                { key: "name",  label: "Name",  icon: "fa-arrow-down-a-z" },
-                { key: "score", label: "Score", icon: "fa-chart-pie" },
-              ].map(({ key, label, icon }) => (
-                <button key={key} onClick={() => toggleSort(key)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
-                  style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
-                  <i className={`fa-solid ${icon} text-[10px]`} />
-                  {label}
-                  {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
-                </button>
-              ))}
-            </div>
+            );
+          })}
+        </nav>
+      )}
+
+      {/* ── Sheet ── */}
+      <section aria-label="Attendance sheet" className="mt-[28px] border-t-[1.5px] border-ed-ink pt-[18px]">
+        <div className="flex flex-wrap justify-between items-end gap-x-[20px] gap-y-[16px]">
+          <div className="min-w-0">
+            <p className={KICKER}>
+              <span className="font-mono">{code}</span> · Group {groupId} · {n} student{n !== 1 ? "s" : ""}
+            </p>
+            <h1 className="mt-1.5 font-display text-[28px] md:text-[34px] font-medium tracking-[-0.01em] break-words">{title}</h1>
           </div>
+          <dl className="flex flex-wrap gap-x-7 gap-y-[12px]">
+            {[
+              ["Students", String(n)],
+              ["Present", String(totalPresent)],
+              ["Attendance", n && held ? `${overallPct}%` : "—"],
+            ].map(([l, v]) => (
+              <div key={l} className="border-t border-ed-line pt-1.5 min-w-[90px]">
+                <dt className="text-xs text-ed-muted">{l}</dt>
+                <dd className="mt-0.5 font-display text-[26px]">{v}</dd>
+              </div>
+            ))}
+          </dl>
         </div>
 
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse">
-            <thead>
-              <tr style={{ background: "#f7f9fc", borderBottom: "1px solid #eef2f7" }}>
-                <th className="px-5 py-4 text-left text-xs font-bold uppercase tracking-wider sticky left-0 z-20 min-w-[180px]"
-                  style={{ background: "#f7f9fc", color: "#8a99b0" }}>
-                  Student
-                </th>
-                <th className="px-4 py-4 text-left text-xs font-bold uppercase tracking-wider min-w-[90px]"
-                  style={{ color: "#8a99b0" }}>ID</th>
-                {Array.from({ length: WEEKS }, (_, i) => (
-                  <th key={i} className="py-4 text-center text-xs font-bold uppercase tracking-wider min-w-[38px]"
-                    style={{ color: "#8a99b0" }}>W{i + 1}</th>
+        {n === 0 ? (
+          <div className="mt-[16px] bg-ed-paper border border-ed-line rounded-[6px] py-20 px-6 text-center">
+            <p className="font-display text-[26px]">No students enrolled</p>
+            <p className="mt-2 text-sm text-ed-muted">No students found for this course and group.</p>
+          </div>
+        ) : (
+          <>
+            {/* Toolbar */}
+            <div className="flex flex-wrap justify-between items-center gap-[14px] mt-[16px] mb-3.5">
+              <div className="flex flex-wrap items-center gap-[14px]">
+                <label className="flex items-center gap-2 h-9 w-[240px] max-w-full border-b border-ed-ink text-ed-muted">
+                  <i className="fa-solid fa-magnifying-glass text-xs" aria-hidden="true" />
+                  <span className="sr-only">Search student</span>
+                  <input
+                    value={search}
+                    onChange={(e) => { setSearch(e.target.value); setVisible(PAGE); }}
+                    type="text"
+                    placeholder="Search student..."
+                    className="flex-1 min-w-0 border-0 outline-none bg-transparent text-[13px] text-ed-ink"
+                  />
+                  {search && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => { setSearch(""); setVisible(PAGE); }}
+                      className="border-0 bg-transparent cursor-pointer text-ed-muted hover:text-ed-ink"
+                    >
+                      <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+                    </button>
+                  )}
+                </label>
+                {[["name", "Name"], ["score", "Score"]].map(([key, label]) => (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={sortKey === key}
+                    onClick={() => toggleSort(key)}
+                    className={`h-9 px-3.5 rounded-full text-[13px] font-semibold border cursor-pointer transition-colors ${
+                      sortKey === key ? "bg-ed-ink text-ed-bg border-ed-ink" : "bg-transparent text-ed-ink border-ed-line hover:border-ed-ink"
+                    }`}
+                  >
+                    {label}{sortKey === key ? (sortDir === "asc" ? " ↑" : " ↓") : ""}
+                  </button>
                 ))}
-                <th className="px-5 py-4 text-center text-xs font-bold uppercase tracking-wider min-w-[90px]"
-                  style={{ color: "#8a99b0" }}>Score</th>
-              </tr>
-            </thead>
-            <tbody>
-              {allStudents.length === 0 ? (
-                <tr>
-                  <td colSpan={WEEKS + 3} className="px-8 py-20 text-center">
-                    <div className="flex flex-col items-center gap-4">
-                      <div className="w-16 h-16 rounded-2xl flex items-center justify-center"
-                        style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
-                        <i className="fa-solid fa-users-slash text-2xl" style={{ color: "#8a99b0" }} />
-                      </div>
-                      <div>
-                        <p className="text-sm font-semibold" style={{ color: "#0f172a" }}>No students enrolled</p>
-                        <p className="text-xs mt-1" style={{ color: "#8a99b0" }}>No students found for this course and group</p>
-                      </div>
-                    </div>
-                  </td>
-                </tr>
-              ) : (
-                [...allStudents]
-                  .filter(s => !search || s.studentname?.toLowerCase().includes(search.toLowerCase()))
-                  .sort((a, b) => {
-                    if (sortKey === "name") {
-                      const valA = a.studentname?.toLowerCase() || "";
-                      const valB = b.studentname?.toLowerCase() || "";
-                      return sortDir === "asc" ? valA.localeCompare(valB) : valB.localeCompare(valA);
-                    } else {
-                      const scoreA = getWeekAttendance(a).filter(Boolean).length;
-                      const scoreB = getWeekAttendance(b).filter(Boolean).length;
-                      return sortDir === "asc" ? scoreA - scoreB : scoreB - scoreA;
-                    }
-                  })
-                  .map((student, i) => {
-                  const weeks        = getWeekAttendance(student);
-                  const presentCount = weeks.filter(Boolean).length;
-                  const sc           = scoreColor(presentCount);
-                  const avatarColor  = AVATAR_COLORS[i % AVATAR_COLORS.length];
-                  const initials     = student.studentname?.split(" ").map(w => w[0]).join("").slice(0, 2).toUpperCase();
+                <span className="text-[13px] text-ed-muted">
+                  {q ? `${shown.length} of ${n} students` : `${n} students`}
+                </span>
+              </div>
+              <span role="status" className="text-[13px] font-medium text-ed-success">{status}</span>
+            </div>
 
+            {/* Student cards */}
+            {shown.length === 0 ? (
+              <div className="bg-ed-paper border border-ed-line rounded-[6px] py-[48px] px-6 text-center">
+                <p className="font-display text-[22px]">No student matches “{search}”</p>
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 xl:grid-cols-2 gap-[12px]">
+                {page.map(({ student, weeks, score }) => {
+                  const pct = held ? Math.round((score / held) * 100) : 0;
                   return (
-                    <tr key={student._id || i}
-                      style={{ borderBottom: "1px solid #f1f5f9" }}
-                      onMouseEnter={e => e.currentTarget.style.background = "#f7f9fc"}
-                      onMouseLeave={e => e.currentTarget.style.background = "transparent"}>
-
-                      {/* Name — sticky */}
-                      <td className="px-5 py-3 sticky left-0 z-10"
-                        style={{ background: "inherit" }}>
-                        <div className="flex items-center gap-2.5">
-                          <div className="w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0 text-[10px] font-bold text-white"
-                            style={{ background: avatarColor }}>
-                            {initials}
-                          </div>
-                          <span className="text-sm font-semibold truncate max-w-[130px]" style={{ color: "#0f172a" }}>
-                            {student.studentname}
-                          </span>
-                        </div>
-                      </td>
-
-                      {/* ID */}
-                      <td className="px-4 py-3 font-mono text-xs" style={{ color: "#8a99b0" }}>
-                        {student.accountId?.username || "—"}
-                      </td>
-
-                      {/* Week toggles */}
-                      {weeks.map((attended, wi) => (
-                        <td key={wi} className="py-3 text-center">
-                          <button onClick={() => toggleWeek(student, wi)}
-                            className="w-7 h-7 mx-auto rounded-lg flex items-center justify-center cursor-pointer transition-all duration-150 hover:scale-110 border-none"
-                            style={{
-                              background: attended ? "#059669" : "#f1f5f9",
-                              border: attended ? "none" : "1px solid #dde3ed",
-                              boxShadow: attended ? "0 2px 6px rgba(5,150,105,0.3)" : "none",
-                            }}>
-                            {attended
-                              ? <i className="fa-solid fa-check text-white text-[9px]" />
-                              : <i className="fa-solid fa-minus text-[9px]" style={{ color: "#c4cfe0" }} />}
-                          </button>
-                        </td>
-                      ))}
-
-                      {/* Score */}
-                      <td className="px-5 py-3 text-center">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold"
-                          style={{ background: sc.bg, border: `1px solid ${sc.border}`, color: sc.text }}>
-                          {presentCount}
-                          <span style={{ opacity: 0.6, fontWeight: 400 }}>/ {WEEKS}</span>
+                    <article key={student._id} className="bg-ed-paper border border-ed-line rounded-[6px] px-[16px] py-3.5">
+                      <div className="flex items-center gap-[12px]">
+                        <span aria-hidden="true" className="w-[38px] h-[38px] flex-none rounded-full bg-ed-soft font-display text-[15px] flex items-center justify-center">
+                          {initialsOf(student.studentname)}
                         </span>
-                      </td>
-                    </tr>
+                        <span className="flex-1 min-w-0">
+                          <span className="block font-display text-[18px] truncate">{student.studentname}</span>
+                          <span className="block font-mono text-xs text-ed-muted truncate">{student.accountId?.username || "—"}</span>
+                        </span>
+                        <span className="text-right flex-none">
+                          <span className="block font-display text-[24px] leading-none">
+                            {score}<span className="text-sm text-ed-muted"> / {WEEKS}</span>
+                          </span>
+                          <span className={`inline-block mt-1 px-2 py-px rounded-full text-xs font-semibold ${held ? rateTone(pct) : "bg-ed-soft text-ed-muted"}`}>
+                            {held ? `${pct}% of ${held} held` : "No weeks held"}
+                          </span>
+                        </span>
+                      </div>
+                      <div className="mt-[12px] grid grid-cols-7 sm:grid-cols-[repeat(14,minmax(0,1fr))] gap-1 justify-items-center">
+                        {weeks.map((on, w) => {
+                          const busy = !!saving[`${student._id}|${w}`];
+                          const look = on
+                            ? "bg-ed-accent text-ed-accent-ink border-ed-accent"
+                            : w < held
+                            ? "bg-ed-danger-soft text-ed-danger border-ed-danger-soft hover:border-ed-danger"
+                            : "bg-ed-paper text-ed-muted border-dashed border-ed-muted hover:border-ed-ink";
+                          return (
+                            <button
+                              key={w}
+                              type="button"
+                              aria-pressed={on}
+                              aria-label={`${student.studentname}, week ${w + 1}: ${on ? "present" : "absent"}`}
+                              title={`Week ${w + 1}: ${on ? "present" : w < held ? "absent" : "not held yet"} — click to toggle`}
+                              disabled={busy}
+                              onClick={() => toggleWeek(student, w)}
+                              className={`w-full max-w-[34px] aspect-square rounded-full border text-xs font-semibold cursor-pointer transition-colors disabled:cursor-wait disabled:opacity-60 ${look}`}
+                            >
+                              {w + 1}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </article>
                   );
-                })
-              )}
-            </tbody>
-          </table>
-        </div>
-      </div>
+                })}
+              </div>
+            )}
 
-    </div>
+            <div className="flex flex-wrap justify-between items-center gap-[12px] mt-3.5 text-xs text-ed-muted">
+              <span>Each circle is a week. Teal = present, red = absent, dashed = not held yet. Click to toggle; it saves straight away.</span>
+              {shown.length > visible && (
+                <PillButton variant="quiet" className="h-9" onClick={() => setVisible((v) => v + PAGE)}>
+                  Show more ({shown.length - visible} left)
+                </PillButton>
+              )}
+            </div>
+          </>
+        )}
+      </section>
+    </>
   );
 };
