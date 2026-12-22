@@ -1,7 +1,7 @@
 import React, { useState, useRef, useCallback, useEffect } from "react";
 import { useNavigate, useLocation, Link } from "react-router-dom";
 import authService from "../services/authService";
-import EduGateLogo from "../images/EduGateLogo.png";
+import EduGateLogo from "./EduGateLogo";
 import { useTheme } from "../context/ThemeContext";
 import InstructionNote from "./shared/InstructionNote";
 
@@ -165,7 +165,7 @@ export const Navbar = () => {
       </div>
       
       <Link to="/" className="flex items-center">
-        <img  src={EduGateLogo} alt="EduGate" className="h-9 object-contain" />
+        <EduGateLogo className="h-9 w-9 text-white" />
       </Link>
       
       <div className="flex items-center gap-3">

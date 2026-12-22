@@ -1,88 +1,131 @@
-import React, { useEffect, useState } from "react";
-import { useOutletContext, useNavigate } from "react-router-dom";
-import { professorAPI, courseAPI } from "../../services/api";
+import React, { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
+import { useOutletContext, Link } from "react-router-dom";
+import { professorAPI, courseAPI, studentAPI } from "../../services/api";
 import Swal from "sweetalert2";
-import InstructionNote from "../shared/InstructionNote";
+import { PillButton } from "../admin/editorial/AdminLayout";
 
-const COLORS = ["#2563eb","#7c3aed","#059669","#d97706","#db2777"];
+const WEEKS = 14;
+const PER_PAGE = 8;
+const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"];
+const KICKER = "text-xs font-semibold uppercase tracking-[0.14em] text-ed-muted";
+const WEEK_COLS = `repeat(${WEEKS}, minmax(0, 1fr))`;
+const EMPTY = { coursename: "", code: "", group: "" };
+
+const keyOf = (c) => `${c.code}_${c.group}`;
+
+// Which slot in a student's course list belongs to this course + group
+const slotOf = (student, course) =>
+  (student.courses || []).findIndex(
+    (c) => (c.coursename === course.coursename || c.code === course.code) && c.group === course.group
+  );
+
+/** Per-week rates for one course: a week counts as run once anyone is present; rate = present / students. */
+const summarise = (course, students) => {
+  const n = students.length;
+  const present = Array(WEEKS).fill(0);
+  students.forEach((st) => {
+    const idx = slotOf(st, course);
+    const row = idx === -1 ? null : st.studentAttend?.[idx];
+    if (!Array.isArray(row)) return;
+    for (let w = 0; w < WEEKS; w++) if (row[w] === true) present[w]++;
+  });
+  let last = -1;
+  present.forEach((p, w) => { if (p > 0) last = w; });
+  const rates = present.map((p) => (n ? Math.round((p / n) * 100) : 0));
+  // Average from raw counts (rounded once), matching the attendance sheet
+  const held = last + 1;
+  const avg = held && n ? Math.round((present.slice(0, held).reduce((a, b) => a + b, 0) / (n * held)) * 100) : null;
+  return { n, present, rates, last, avg };
+};
+
+const toneClass = (rate) => (rate >= 90 ? "bg-ed-accent" : rate >= 80 ? "bg-ed-accent-soft" : "bg-ed-warn-soft");
 
 export const ProfessorSubjectsPage = () => {
   const { prof, setProfessor } = useOutletContext();
-  const navigate = useNavigate();
+  const courses = useMemo(() => prof?.courses || [], [prof]);
+
   const [allCourses, setAllCourses] = useState([]);
-  const [allGroups, setAllGroups]   = useState([]);
-  const [selected, setSelected]     = useState({ coursename: "", code: "", group: "" });
-  const [addLoading, setAddLoading] = useState(false);
+  const [allGroups, setAllGroups] = useState([]);
+  const [records, setRecords] = useState({}); // key -> students[] (undefined while loading)
   const [removeLoading, setRemoveLoading] = useState(null);
   const [showCustomModal, setShowCustomModal] = useState(false);
-  const [selectedCourse, setSelectedCourse] = useState({ coursename: "", code: "", group: "" });
+  const [selectedCourse, setSelectedCourse] = useState(EMPTY);
   const [customLoading, setCustomLoading] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
 
   useEffect(() => {
-    courseAPI.getAll().then(r => { if (r.success) setAllCourses(r.data); }).catch(() => {});
+    courseAPI.getAll().then((r) => { if (r.success) setAllCourses(r.data); }).catch(() => {});
   }, []);
 
-  const handleCourseSelect = (e) => {
-    const opt = e.target.options[e.target.selectedIndex];
-    const code = opt.getAttribute("data-code") || "";
-    const coursename = e.target.value;
-    setSelected({ coursename, code, group: "" });
-    const course = allCourses.find(c => c.code === code);
-    setAllGroups(course?.groups || []);
-  };
+  // Load every course's students (and their weekly attendance) once the courses are known
+  useEffect(() => {
+    let alive = true;
+    courses.forEach((c) => {
+      studentAPI
+        .getByCourseAndGroup(c.code, c.group)
+        .then((r) => alive && setRecords((p) => ({ ...p, [keyOf(c)]: r.success ? r.data : [] })))
+        .catch(() => alive && setRecords((p) => ({ ...p, [keyOf(c)]: [] })));
+    });
+    return () => { alive = false; };
+  }, [courses]);
 
-  const handleAdd = async () => {
-    if (!selected.coursename || !selected.group) {
-      Swal.fire({ title: "Select course and group", icon: "warning" }); return;
+  // Pagination
+  const courseCount = courses.length;
+  const totalPages = Math.max(1, Math.ceil(courseCount / PER_PAGE));
+  const paginatedCourses = courses.slice((currentPage - 1) * PER_PAGE, currentPage * PER_PAGE);
+
+  // Reset to page 1 when courses change
+  useEffect(() => { setCurrentPage(1); }, [courseCount]);
+
+  const refreshProf = async () => {
+    const res = await professorAPI.getAll();
+    if (res.success) {
+      const updated = res.data.find((p) => p._id === prof._id);
+      if (updated) setProfessor(updated);
     }
-    try {
-      setAddLoading(true);
-      await professorAPI.addCourse(prof._id, selected);
-      const res = await professorAPI.getAll();
-      if (res.success) {
-        const updated = res.data.find(p => p._id === prof._id);
-        if (updated) setProfessor(updated);
-      }
-      setSelected({ coursename: "", code: "", group: "" });
-      setAllGroups([]);
-      Swal.fire({ icon: "success", title: "Course added!", showConfirmButton: false, timer: 1200 });
-    } catch (err) {
-      Swal.fire({ icon: "error", title: "Failed", text: err.message || "Could not add course" });
-    } finally { setAddLoading(false); }
   };
 
-  const handleCourseClick = (course) => {
-    // Navigate to attendance page for this course
-    navigate(`/prof/Attendance/${course.code || course.courseId}/${course.group}`);
-  };
-
-  const handleRemove = async (courseCode) => {
-    const r = await Swal.fire({ title: "Remove course?", icon: "warning", showCancelButton: true, confirmButtonColor: "#ef4444", confirmButtonText: "Remove" });
+  const handleRemove = async (course) => {
+    const r = await Swal.fire({
+      title: `Remove ${course.code}?`,
+      text: `${course.coursename} · Group ${course.group} will leave your subjects.`,
+      icon: "warning",
+      showCancelButton: true,
+      confirmButtonText: "Remove",
+    });
     if (!r.isConfirmed) return;
     try {
-      setRemoveLoading(courseCode);
-      await professorAPI.removeCourse(prof._id, courseCode);
-      const res = await professorAPI.getAll();
-      if (res.success) {
-        const updated = res.data.find(p => p._id === prof._id);
-        if (updated) setProfessor(updated);
-      }
+      setRemoveLoading(course.code);
+      await professorAPI.removeCourse(prof._id, course.code);
+      await refreshProf();
     } catch (err) {
       Swal.fire({ icon: "error", title: "Failed", text: err.message });
-    } finally { setRemoveLoading(null); }
+    } finally {
+      setRemoveLoading(null);
+    }
   };
+
+  const closeModal = () => {
+    setShowCustomModal(false);
+    setSelectedCourse(EMPTY);
+    setAllGroups([]);
+  };
+
+  // Close the modal on Escape
+  useEffect(() => {
+    if (!showCustomModal) return undefined;
+    const onKey = (e) => { if (e.key === "Escape" && !customLoading) closeModal(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [showCustomModal, customLoading]);
 
   const handleCourseSelectForModal = (e) => {
     const opt = e.target.options[e.target.selectedIndex];
     const code = opt.getAttribute("data-code") || "";
-    const coursename = e.target.value;
-    setSelectedCourse({ coursename, code, group: "" });
-    const course = allCourses.find(c => c.code === code);
+    setSelectedCourse({ coursename: e.target.value, code, group: "" });
+    const course = allCourses.find((c) => c.code === code);
     setAllGroups(course?.groups || []);
-  };
-
-  const handleGroupSelectForModal = (e) => {
-    setSelectedCourse(prev => ({ ...prev, group: e.target.value }));
   };
 
   const handleAssignCourse = async () => {
@@ -90,318 +133,271 @@ export const ProfessorSubjectsPage = () => {
       Swal.fire({ icon: "warning", title: "Missing Information", text: "Please select a course and group" });
       return;
     }
-
     try {
       setCustomLoading(true);
-      
-      // Add the course to professor
       await professorAPI.addCourse(prof._id, selectedCourse);
-      
-      // Refresh professor data
-      const res = await professorAPI.getAll();
-      if (res.success) {
-        const updated = res.data.find(p => p._id === prof._id);
-        if (updated) setProfessor(updated);
-      }
-      
-      // Reset form and close modal
-      setSelectedCourse({ coursename: "", code: "", group: "" });
-      setAllGroups([]);
-      setShowCustomModal(false);
-      
-      Swal.fire({ 
-        icon: "success", 
-        title: "Course Assigned!", 
-        text: `${selectedCourse.coursename} (${selectedCourse.group}) has been assigned to you`,
+      await refreshProf();
+      const done = selectedCourse;
+      closeModal();
+      Swal.fire({
+        icon: "success",
+        title: "Course Assigned!",
+        text: `${done.coursename} (${done.group}) has been assigned to you`,
         showConfirmButton: false,
-        timer: 2000
+        timer: 2000,
       });
     } catch (err) {
-      console.error('Error assigning course:', err);
-      Swal.fire({ 
-        icon: "error", 
-        title: "Failed to Assign Course", 
-        text: err.message || "Could not assign course. Please try again." 
+      console.error("Error assigning course:", err);
+      Swal.fire({
+        icon: "error",
+        title: "Failed to Assign Course",
+        text: err.message || "Could not assign course. Please try again.",
       });
     } finally {
       setCustomLoading(false);
     }
   };
 
-  // Pagination logic
-  const courseCount = prof?.courses?.length || 0;
-  const [currentPage, setCurrentPage] = useState(1);
-  const coursesPerPage = 8;
-  const totalPages = Math.ceil(courseCount / coursesPerPage);
-  const indexOfLastCourse = currentPage * coursesPerPage;
-  const indexOfFirstCourse = indexOfLastCourse - coursesPerPage;
-  const paginatedCourses = prof?.courses?.slice(indexOfFirstCourse, indexOfLastCourse) || [];
+  const countWord = WORDS[courseCount] || String(courseCount);
 
-  // Reset to page 1 when courses change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [courseCount]);
+  const renderCard = (c) => {
+    const students = records[keyOf(c)];
+    const loading = students === undefined;
+    const s = summarise(c, students || []);
+    const removing = removeLoading === c.code;
+    const meta = loading
+      ? "Loading attendance…"
+      : `${s.n} student${s.n !== 1 ? "s" : ""} · ${s.last >= 0 ? `Week ${s.last + 1} of ${WEEKS} recorded` : "nothing recorded"}`;
 
-  const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
+    return (
+      <article key={keyOf(c)} className="bg-ed-paper border border-ed-line rounded-[6px] px-6 pt-[22px] flex flex-col min-w-0">
+        <div className="flex justify-between items-center gap-2.5">
+          <span className="flex flex-wrap gap-2 items-center">
+            <span className="font-mono text-[13px] font-semibold">{c.code}</span>
+            <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-ed-soft">Group {c.group}</span>
+          </span>
+          <button
+            type="button"
+            onClick={() => handleRemove(c)}
+            disabled={removing}
+            aria-label={`Remove ${c.code} ${c.coursename}`}
+            title="Remove from my subjects"
+            className="w-9 h-9 flex-none rounded-full border border-ed-line bg-transparent text-ed-danger flex items-center justify-center cursor-pointer transition-colors hover:border-ed-danger hover:bg-ed-danger-soft disabled:opacity-50"
+          >
+            {removing ? (
+              <span className="w-3.5 h-3.5 rounded-full border-2 border-ed-line border-t-ed-ink animate-spin" aria-hidden="true" />
+            ) : (
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13" /></svg>
+            )}
+          </button>
+        </div>
+        <h2 className="mt-2.5 font-display text-[24px] md:text-[28px] font-medium tracking-[-0.01em] break-words">{c.coursename}</h2>
+        <p className="mt-1 mb-[16px] text-[13px] text-ed-muted">{meta}</p>
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
+        {loading ? (
+          <div className="h-[22px] rounded-[3px] bg-ed-soft animate-pulse" />
+        ) : !s.n ? (
+          <div className="h-[22px] flex items-center text-[13px] italic text-ed-muted">No students enrolled in Group {c.group} yet.</div>
+        ) : (
+          <div role="img" aria-label={`Attendance weeks 1 to ${WEEKS}`} className="grid gap-[3px]" style={{ gridTemplateColumns: WEEK_COLS }}>
+            {s.rates.map((rate, w) => (
+              <span
+                key={w}
+                title={w <= s.last ? `Week ${w + 1}: ${s.present[w]} of ${s.n} present (${rate}%)` : `Week ${w + 1}: not run yet`}
+                className={`h-[22px] rounded-[3px] ${w <= s.last ? toneClass(rate) : "bg-ed-soft"}`}
+              />
+            ))}
+          </div>
+        )}
+
+        <div className="flex justify-between items-center gap-2.5 mt-[18px] min-h-[54px] border-t border-ed-line">
+          <span className="text-[13px] text-ed-muted">
+            {loading ? "" : s.avg === null ? "No sessions yet" : `${s.avg}% average attendance`}
+          </span>
+          <Link
+            to={`/prof/Attendance/${c.code || c.courseId}/${c.group}`}
+            className="text-sm font-semibold text-ed-accent hover:text-ed-ink no-underline"
+          >
+            Open attendance <span aria-hidden="true">→</span>
+          </Link>
+        </div>
+      </article>
+    );
   };
 
   return (
-    <div className="p-6 md:p-8 flex flex-col gap-8" style={{ background: "#eef2f7", minHeight: "100vh" }}>
-
-      {/* Page header with stats */}
-    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-6 
-  p-6 rounded-2xl 
-  bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 
-  shadow-[0_10px_30px_rgba(0,0,0,0.1)]">
-
-  {/* LEFT */}
-  <div>
-    <h1 className="text-2xl md:text-3xl font-bold text-white tracking-tight">
-      My Subjects
-    </h1>
-    <p className="text-sm text-white/80 mt-1">
-      Manage your teaching schedule and course assignments
-    </p>
-  </div>
-
-  {/* RIGHT */}
-  <div className="flex gap-3">
-
- <div className="min-w-[110px] px-3 py-3 rounded-xl 
-  bg-white/20 backdrop-blur-lg 
-  border border-white/30 
-  shadow-[0_4px_20px_rgba(0,0,0,0.08)] 
-  text-center">
-
-  <p className="text-xl font-bold text-gray-300">
-    {courseCount}
-  </p>
-  <p className="text-xs text-white fw-semibold ">
-    Total Courses
-  </p>
-</div>
-
-<div className="min-w-[110px] px-3 py-3 rounded-xl 
-  bg-white/20 backdrop-blur-lg 
-  border border-white/30 
-  shadow-[0_4px_20px_rgba(0,0,0,0.08)] 
-  text-center">
-
-  <p className="text-xl font-bold text-gray-300">
-    {allCourses.length}
-  </p>
-  <p className="text-xs text-white fw-semibold ">
-    Available
-  </p>
-</div>
-  </div>
-</div>
-
-      {/* Instructions */}
-      <InstructionNote
-        title="Subject Management Guide"
-        instructions={[
-          "View all your assigned courses below",
-          "Use pagination to navigate through multiple pages",
-          "Click 'Add Course' to assign new courses to your profile",
-          "Click 'Remove' to unassign courses from your teaching schedule"
-        ]}
-        icon="fas fa-book"
-      />
-
-      {/* ── Subjects Grid with Pagination ── */}
-<div className="space-y-6">
-
-  {/* Header */}
-  <div className="flex items-center justify-between">
-    <h3 className="text-lg font-semibold text-gray-900">My Subjects</h3>
-    <div className="flex items-center gap-3">
-      <span className="text-sm font-medium px-3 py-1 rounded-full bg-blue-100 text-blue-700">
-        {courseCount} active
-      </span>
-      <button
-        onClick={() => setShowCustomModal(true)}
-        className="flex items-center gap-2 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium text-sm transition-colors shadow-sm hover:shadow-md"
-      >
-        <i className="fa-solid fa-plus" />
-        Assign Course
-      </button>
-    </div>
-  </div>
-
-  {/* Grid of subject cards */}
-  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-2 xl:grid-cols-4 gap-6">
-    {paginatedCourses.map((c, i) => {
-      const col = COLORS[i % COLORS.length];
-      return (
-        <div
-          key={i}
-          className="group cursor-pointer transition-all hover:scale-[1.02] hover:shadow-lg bg-white border border-gray-200 rounded-2xl p-4"
-          onClick={() => handleCourseClick(c)}
-        >
-          <div className="flex items-start justify-between">
-            <div className="flex items-start gap-3">
-              <div
-                className="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-50 border"
-                style={{ borderColor: `${col}25`, backgroundColor: `${col}15` }}
-              >
-                <i className="fa-solid fa-book text-sm" style={{ color: col }} />
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-gray-900 truncate">{c.coursename}</p>
-                <div className="flex gap-2 mt-1">
-                  <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-blue-100 text-blue-700">
-                    {c.code}
-                  </span>
-                  <span className="px-2 py-0.5 rounded-full text-xs bg-gray-100 text-gray-600">
-                    Group {c.group}
-                  </span>
-                </div>
-              </div>
-            </div>
-            <button
-              onClick={(e) => { e.stopPropagation(); handleRemove(c.code); }}
-              disabled={removeLoading === c.code}
-              className="w-8 h-8 rounded-lg flex items-center justify-center bg-red-100 text-red-600 hover:bg-red-200 transition opacity-0 group-hover:opacity-100 disabled:opacity-40"
-            >
-              {removeLoading === c.code
-                ? <div className="w-3 h-3 border-2 border-red-300 border-t-red-500 rounded-full animate-spin" />
-                : <i className="fa-solid fa-trash-can text-xs" />}
-            </button>
+    <div className="editorial prof-theme bg-ed-bg text-ed-ink min-h-full px-[20px] md:px-[40px] pb-14">
+      <div className="max-w-[1320px] mx-auto">
+        {/* ── Masthead ── */}
+        <section className="flex flex-wrap justify-between items-end gap-6 pt-10 pb-[22px] border-b-[1.5px] border-ed-ink">
+          <div>
+            <p className={KICKER}>My Subjects · {courseCount} total · {allCourses.length} available</p>
+            <h1 className="mt-2.5 font-display text-[40px] md:text-[52px] leading-[1.04] font-medium tracking-[-0.02em]">
+              {!prof ? (
+                "Loading your subjects…"
+              ) : (
+                <>
+                  {countWord} course{courseCount !== 1 ? "s" : ""}, <em className="text-ed-accent">one term</em>.
+                </>
+              )}
+            </h1>
+            <p className="mt-2 text-[15px] text-ed-muted">Manage your teaching schedule and course assignments</p>
           </div>
-        </div>
-      );
-    })}
-  </div>
+          <PillButton variant="solid" onClick={() => setShowCustomModal(true)} disabled={!prof?._id}>
+            + Assign course
+          </PillButton>
+        </section>
 
-  {/* Pagination controls */}
-  <div className="flex items-center justify-center gap-2 mt-6">
-    <button
-      onClick={handlePrevPage}
-      disabled={currentPage === 1}
-      className="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-40"
-    >
-      Prev
-    </button>
-    <span className="text-sm font-medium text-gray-700">
-      Page {currentPage} of {totalPages}
-    </span>
-    <button
-      onClick={handleNextPage}
-      disabled={currentPage === totalPages}
-      className="px-3 py-1 rounded-lg text-sm font-medium bg-gray-100 text-gray-600 hover:bg-gray-200 disabled:opacity-40"
-    >
-      Next
-    </button>
-  </div>
-</div>
+        {!prof ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] mt-[26px]">
+            {[1, 2].map((i) => <div key={i} className="h-[220px] rounded-[6px] bg-ed-soft animate-pulse" />)}
+          </div>
+        ) : !courseCount ? (
+          <div className="mt-[26px] bg-ed-paper border border-ed-line rounded-[6px] py-20 px-6 text-center">
+            <p className="font-display text-[28px]">No courses yet.</p>
+            <p className="mt-2 mb-[20px] text-sm text-ed-muted">Assign a course and its fourteen-week attendance strip will appear here.</p>
+            <PillButton variant="accent" onClick={() => setShowCustomModal(true)}>+ Assign course</PillButton>
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-[20px] mt-[26px]">
+              {paginatedCourses.map(renderCard)}
+            </div>
+
+            <div className="flex flex-wrap justify-between items-center gap-2.5 mt-[20px] text-[13px] text-ed-muted">
+              <span>Showing {paginatedCourses.length} of {courseCount} · {PER_PAGE} per page</span>
+              <span className="flex gap-2.5 items-center">
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                  disabled={currentPage === 1}
+                  className="h-9 px-3.5 rounded-full border border-ed-line bg-transparent text-ed-muted cursor-pointer hover:border-ed-ink hover:text-ed-ink disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Prev
+                </button>
+                <span className="text-ed-ink font-semibold" aria-live="polite">Page {currentPage} of {totalPages}</span>
+                <button
+                  type="button"
+                  onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                  disabled={currentPage === totalPages}
+                  className="h-9 px-3.5 rounded-full border border-ed-line bg-transparent text-ed-muted cursor-pointer hover:border-ed-ink hover:text-ed-ink disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  Next
+                </button>
+              </span>
+            </div>
+          </>
+        )}
+      </div>
 
       {/* ── Assign Course Modal ── */}
-      {showCustomModal && (
-        <div className="fixed inset-0 z-[9999] bg-black/70 backdrop-blur-[4px] flex justify-center items-center">
-          <div className="w-[32rem] bg-white rounded-2xl p-6 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center mb-6">
-              <div className="flex flex-col">
-                <h4 className="text-xl font-bold text-gray-900">Assign Course</h4>
-                <p className="text-sm text-gray-500 mt-1">Link a course to this professor</p>
+      {showCustomModal && createPortal(
+        // Rendered on <body> so it covers the sidebar and escapes the scrolling <main>
+        <div className="editorial prof-theme">
+        <div
+          className="fixed inset-0 z-[9999] flex justify-center items-start md:items-center px-[16px] py-10 overflow-y-auto"
+          style={{ background: "var(--ed-overlay)" }}
+          onMouseDown={(e) => { if (e.target === e.currentTarget && !customLoading) closeModal(); }}
+        >
+          <section
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="assign-title"
+            className="w-full max-w-[520px] bg-ed-paper text-ed-ink border border-ed-line rounded-[6px] px-6 md:px-8 pt-7 pb-[30px]"
+            style={{ boxShadow: "var(--ed-shadow)" }}
+          >
+            <div className="flex justify-between items-start gap-[16px] pb-[16px] border-b-[1.5px] border-ed-ink">
+              <div>
+                <p className={KICKER}>My Subjects</p>
+                <h2 id="assign-title" className="mt-1.5 font-display text-[30px] md:text-[34px] font-medium tracking-[-0.01em]">
+                  Assign <em className="text-ed-accent">course</em>
+                </h2>
+                <p className="mt-1 text-sm text-ed-muted">Link a course to your teaching schedule</p>
               </div>
               <button
-                onClick={() => setShowCustomModal(false)}
-                className="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-colors"
+                type="button"
+                onClick={closeModal}
+                disabled={customLoading}
+                aria-label="Close"
+                className="w-10 h-10 flex-none rounded-full border border-ed-line bg-transparent text-ed-ink flex items-center justify-center cursor-pointer hover:border-ed-ink disabled:opacity-50"
               >
-                <i className="fa-solid fa-xmark text-gray-500" />
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" /></svg>
               </button>
             </div>
 
-            <div className="space-y-4">
-              {/* Course Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Select Course
-                </label>
-                <select
-                  value={selectedCourse.coursename}
-                  onChange={handleCourseSelectForModal}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors bg-white"
-                >
-                  <option value="">Choose Course</option>
-                  {allCourses.map((course, index) => (
-                    <option 
-                      key={index} 
-                      value={course.courseName}
-                      data-code={course.code}
-                      className="text-gray-900"
+            <label htmlFor="assign-course" className="flex flex-col gap-1.5 mt-[22px] text-xs font-semibold text-ed-muted">
+              Select Course
+              <select
+                id="assign-course"
+                autoFocus
+                value={selectedCourse.coursename}
+                onChange={handleCourseSelectForModal}
+                className="h-11 border-0 border-b-[1.5px] border-ed-ink bg-transparent text-base text-ed-ink outline-none focus:border-ed-accent cursor-pointer"
+              >
+                <option value="">Choose Course</option>
+                {allCourses.map((course, index) => (
+                  <option key={index} value={course.courseName} data-code={course.code}>
+                    {course.courseName} ({course.code})
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <fieldset className="mt-[22px]">
+              <legend className="text-xs font-semibold text-ed-muted mb-2">Select Group</legend>
+              <div className="flex flex-wrap gap-2">
+                {allGroups.map((group) => {
+                  const on = selectedCourse.group === group;
+                  return (
+                    <button
+                      key={group}
+                      type="button"
+                      aria-pressed={on}
+                      onClick={() => setSelectedCourse((prev) => ({ ...prev, group }))}
+                      className={`h-10 px-[18px] rounded-full border text-sm font-semibold cursor-pointer transition-colors ${
+                        on ? "bg-ed-accent border-ed-accent text-ed-accent-ink" : "bg-transparent border-ed-line text-ed-ink hover:border-ed-ink"
+                      }`}
                     >
-                      {course.courseName} ({course.code})
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              {/* Group Selection */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Select Group
-                </label>
-                <select
-                  value={selectedCourse.group}
-                  onChange={handleGroupSelectForModal}
-                  disabled={!selectedCourse.code}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none transition-colors bg-white disabled:bg-gray-100 disabled:text-gray-500"
-                >
-                  <option value="">Choose Group</option>
-                  {allGroups.map((group, index) => (
-                    <option key={index} value={group} className="text-gray-900">
                       Group {group}
-                    </option>
-                  ))}
-                </select>
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+              <p className="mt-2 text-xs text-ed-muted">
+                {!selectedCourse.code
+                  ? "Groups load once a course is chosen."
+                  : allGroups.length
+                  ? "Pick the group you teach."
+                  : "This course has no groups yet."}
+              </p>
+            </fieldset>
 
-            {/* Action Buttons */}
-            <div className="flex gap-3 mt-6">
-              <button
-                onClick={() => {
-                  setShowCustomModal(false);
-                  setSelectedCourse({ coursename: "", code: "", group: "" });
-                  setAllGroups([]);
-                }}
-                className="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50 transition-colors"
-              >
+            {selectedCourse.coursename && selectedCourse.group && (
+              <p className="mt-[20px] px-3.5 py-2.5 rounded-[6px] bg-ed-accent-soft text-sm text-ed-ink">
+                {selectedCourse.coursename} <b>({selectedCourse.group})</b> will be added to My Subjects.
+              </p>
+            )}
+
+            <div className="flex gap-2.5 mt-[22px]">
+              <PillButton variant="outline" className="flex-1 h-[46px]" onClick={closeModal} disabled={customLoading}>
                 Cancel
-              </button>
-              <button
-                onClick={handleAssignCourse}
-                disabled={customLoading || !selectedCourse.coursename || !selectedCourse.group}
-                className="flex-1 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
+              </PillButton>
+              <PillButton variant="accent" className="flex-1 h-[46px]" onClick={handleAssignCourse} disabled={customLoading}>
                 {customLoading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-                    Assigning...
+                    <span className="w-4 h-4 rounded-full border-2 border-ed-accent-soft border-t-ed-accent-ink animate-spin" aria-hidden="true" />
+                    Assigning…
                   </>
                 ) : (
-                  <>
-                    <i className="fa-solid fa-link" />
-                    Assign Course
-                  </>
+                  "Assign course"
                 )}
-              </button>
+              </PillButton>
             </div>
-          </div>
+          </section>
         </div>
+        </div>,
+        document.body
       )}
-
     </div>
   );
 };

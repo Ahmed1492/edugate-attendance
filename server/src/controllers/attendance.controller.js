@@ -91,8 +91,7 @@ export const bulkUpdateAttendance = async (req, res) => {
     }
 
     const students = await Student.find({
-      'courses.code': courseCode,
-      'courses.group': group
+      courses: { $elemMatch: { code: courseCode, group } }
     });
 
     const updates = [];

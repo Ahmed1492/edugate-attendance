@@ -1,22 +1,43 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Swal from "sweetalert2";
 import { studentAPI, studentAccountAPI } from "../../services/api";
-import InstructionNote from "../shared/InstructionNote";
+import { Kicker, PageMasthead, PillButton } from "./editorial/AdminLayout";
 
-const AddStudentModal = ({ onClose, onAdded }) => {
+const PAGE_STEP = 10; // rows shown at first, and added by "Load more"
+const STICKY_TOP = 24; // px from the top of the window while sticky
+
+const EMPTY_FORM = {
+  name: "",
+  username: "",
+  email: "",
+  phoneNumber: "",
+  password: "",
+};
+
+const accountIdOf = (std) =>
+  typeof std.accountId === "object" ? std.accountId?._id : std.accountId;
+
+// ── Intake desk: the always-open Add-student form ──────────────────────────
+const UnderlineField = ({ id, label, className = "", inputClassName = "", ...props }) => (
+  <label htmlFor={id} className={`flex flex-col gap-1.5 text-xs font-semibold text-ed-muted ${className}`}>
+    {label}
+    <input
+      id={id}
+      className={`h-10 min-w-0 p-0 bg-transparent border-0 border-b-[1.5px] border-ed-ink text-base text-ed-ink placeholder:text-ed-faint outline-none focus:border-ed-accent disabled:opacity-60 ${inputClassName}`}
+      {...props}
+    />
+  </label>
+);
+
+const IntakeDesk = ({ onAdded }) => {
   const [loading, setLoading] = useState(false);
-  const [form, setForm] = useState({
-    name: "",
-    username: "",
-    email: "",
-    phoneNumber: "",
-    password: "",
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const update = (e) =>
     setForm((p) => ({ ...p, [e.target.name]: e.target.value }));
 
-  const handleSubmit = async () => {
+  const handleSubmit = async (e) => {
+    e.preventDefault();
     if (Object.values(form).some((v) => !v)) {
       Swal.fire({
         title: "Incomplete",
@@ -34,130 +55,102 @@ const AddStudentModal = ({ onClose, onAdded }) => {
         showConfirmButton: false,
         timer: 1200,
       });
-      onClose();
+      setForm(EMPTY_FORM);
       if (onAdded) onAdded();
-    } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
+    } catch (err) {
+      Swal.fire({ icon: "error", title: "Error", text: err.message });
     } finally {
       setLoading(false);
     }
   };
 
-  const Field = ({ name, label, type = "text", placeholder }) => (
-    <div className="flex flex-col gap-1.5">
-      <label className="text-xs font-semibold ">{label}</label>
-      <input
-        name={name}
-        type={type}
-        placeholder={placeholder}
-        onChange={update}
-        disabled={loading}
-        className="w-full px-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted"
-      />
-    </div>
-  );
-
   return (
-    <div className="fixed inset-0 z-[10000] bg-black/40 backdrop-blur-sm flex justify-center items-center p-4">
-      <div className="w-[32rem] t-card rounded-lg t-card shadow-2xl p-8">
-        <div className="flex justify-between items-center mb-6">
-          <div>
-            <h4 className="text-xl font-bold ">Add Student</h4>
-            <p className="t-text-muted text-sm mt-0.5">
-              Create a new student account
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-xl t-icon-btn transition-all t-text-muted border-none bg-transparent cursor-pointer"
-          >
-            <i className="fa-solid fa-xmark text-lg" />
-          </button>
+    <form onSubmit={handleSubmit} noValidate>
+      <Kicker>Intake</Kicker>
+      <h2 className="mt-2 mb-1 font-display text-[2rem] font-medium tracking-[-0.01em] text-ed-ink">Add student</h2>
+      <p className="m-0 mb-5 pb-4 border-b-[1.5px] border-ed-ink text-[13px] text-ed-muted">
+        Create a new student account.
+      </p>
+      <div className="flex flex-col gap-[18px]">
+        <UnderlineField id="add-std-name" name="name" label="Full name" placeholder="Full name"
+          value={form.name} onChange={update} disabled={loading} autoComplete="off" />
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-[18px]">
+          <UnderlineField id="add-std-username" name="username" label="Username" placeholder="username"
+            value={form.username} onChange={update} disabled={loading} autoComplete="off"
+            inputClassName="font-mono text-[15px]" />
+          <UnderlineField id="add-std-phone" name="phoneNumber" label="Phone" placeholder="01XXXXXXXXX"
+            value={form.phoneNumber} onChange={update} disabled={loading} inputMode="tel"
+            inputClassName="text-[15px]" />
         </div>
-        <div className="flex flex-col gap-4">
-          <Field name="name" label="Full Name" placeholder="Full name" />
-          <div className="grid grid-cols-2 gap-4">
-            <Field name="username" label="Username" placeholder="username" />
-            <Field name="phoneNumber" label="Phone" placeholder="01XXXXXXXXX" />
-          </div>
-          <Field
-            name="email"
-            label="Email"
-            type="email"
-            placeholder="email@example.com"
-          />
-          <Field
-            name="password"
-            label="Password"
-            type="password"
-            placeholder="••••••••"
-          />
-        </div>
-        <button
-          onClick={handleSubmit}
-          disabled={loading}
-          className="w-full py-3 bg-blue-500 hover:bg-blue-600 text-white text-sm font-semibold rounded-xl mt-6 transition-all disabled:opacity-50 flex items-center justify-center gap-2 border-none cursor-pointer"
-        >
-          {loading ? (
-            <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-          ) : (
-            <i className="fa-solid fa-user-plus" />
-          )}
-          {loading ? "Adding..." : "Add Student"}
-        </button>
+        <UnderlineField id="add-std-email" name="email" label="Email" type="email" placeholder="email@example.com"
+          value={form.email} onChange={update} disabled={loading} autoComplete="off" />
+        <UnderlineField id="add-std-password" name="password" label="Password" type="password" placeholder="••••••••"
+          value={form.password} onChange={update} disabled={loading} autoComplete="new-password" />
       </div>
-    </div>
+      <PillButton type="submit" variant="accent" disabled={loading} className="w-full h-12 mt-6">
+        {loading ? (
+          <span className="w-4 h-4 border-2 border-ed-accent-ink border-t-transparent rounded-full animate-spin" aria-hidden="true" />
+        ) : (
+          <i className="fa-solid fa-plus text-xs" aria-hidden="true" />
+        )}
+        {loading ? "Adding…" : "Add student"}
+      </PillButton>
+      <p className="mt-3 mb-0 text-xs text-ed-muted text-center">All fields are required.</p>
+    </form>
   );
 };
 
-const DeleteModal = ({ student, onCancel, onConfirm }) => (
-  <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex justify-center items-center p-4">
-    <div className="w-[28rem] t-card rounded-lg t-card shadow-2xl p-8 text-center">
-      <div className="w-14 h-14 bg-red-50 rounded-lg t-card flex items-center justify-center text-red-500 mx-auto mb-5">
-        <i className="fa-solid fa-user-xmark text-2xl" />
+// ── Inline delete confirmation, shown right under its row ──────────────────
+const ConfirmBar = ({ student, deleting, onCancel, onConfirm }) => (
+  <div
+    role="alertdialog"
+    aria-label={`Confirm delete ${student.studentname || "student"}`}
+    className="flex flex-wrap items-center justify-between gap-4 px-[22px] py-4 bg-ed-warn-soft border-b border-ed-line"
+  >
+    <div>
+      <div className="font-display text-xl font-medium text-ed-ink">Delete {student.studentname}?</div>
+      <div className="mt-0.5 text-[13px] text-ed-warn">
+        This permanently deletes the student and all associated data.
       </div>
-      <h4 className="text-xl font-bold  mb-2">Delete Student?</h4>
-      <p className="t-text-muted text-sm leading-relaxed mb-7 px-2">
-        This will permanently delete{" "}
-        <span className=" font-semibold">{student.studentname}</span> and all
-        associated data.
-      </p>
-      <div className="flex gap-3">
-        <button
-          onClick={onCancel}
-          className="flex-1 py-3 t-muted t-border rounded-xl  text-sm font-semibold hover:t-muted transition-all cursor-pointer"
-        >
-          Cancel
-        </button>
-        <button
-          onClick={onConfirm}
-          className="flex-1 py-3 bg-red-500 hover:bg-red-600 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer border-none"
-        >
-          Delete
-        </button>
-      </div>
+    </div>
+    <div className="flex gap-2">
+      <PillButton variant="outline" className="h-10 px-[18px] text-[13px]" onClick={onCancel} disabled={deleting} autoFocus>
+        Cancel
+      </PillButton>
+      <PillButton variant="danger" className="h-10 px-[18px] text-[13px]" onClick={onConfirm} disabled={deleting}>
+        {deleting ? "Deleting…" : "Delete"}
+      </PillButton>
     </div>
   </div>
 );
+
+const SORTS = [
+  { key: "name", label: "Name" },
+  { key: "date", label: "Date" },
+];
 
 export const AdminStudentList = () => {
   const [students, setStudents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [showAdd, setShowAdd] = useState(false);
   const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
   const [sortKey, setSortKey] = useState("name");
   const [sortDir, setSortDir] = useState("asc");
+  const [visible, setVisible] = useState(PAGE_STEP);
   const navigate = useNavigate();
 
   const toggleSort = (key) => {
-    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
-    else { setSortKey(key); setSortDir("asc"); }
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
   };
 
-  const fetchStudents = async () => {
+  const fetchStudents = async ({ quiet = false } = {}) => {
     try {
-      setLoading(true);
+      if (!quiet) setLoading(true);
       const res = await studentAPI.getAll();
       if (res.success) setStudents(res.data);
     } catch (e) {
@@ -168,12 +161,14 @@ export const AdminStudentList = () => {
   };
 
   const confirmDelete = async () => {
+    if (!toDelete) return;
     try {
+      setDeleting(true);
       await studentAccountAPI.delete(
         toDelete.accountId?._id || toDelete.accountId,
       );
       setToDelete(null);
-      fetchStudents();
+      fetchStudents({ quiet: true });
       Swal.fire({
         icon: "success",
         title: "Student deleted",
@@ -182,6 +177,8 @@ export const AdminStudentList = () => {
       });
     } catch (e) {
       Swal.fire({ icon: "error", title: "Error", text: e.message });
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -189,192 +186,238 @@ export const AdminStudentList = () => {
     fetchStudents();
   }, []);
 
-  const filtered = students
-    .filter((s) => {
-      const q = search.toLowerCase();
-      return (!q || s.studentname?.toLowerCase().includes(q) || s.accountId?.email?.toLowerCase().includes(q));
-    })
-    .sort((a, b) => {
-      const valA = sortKey === "name" ? (a.studentname?.toLowerCase() || "") : new Date(a.createdAt || 0);
-      const valB = sortKey === "name" ? (b.studentname?.toLowerCase() || "") : new Date(b.createdAt || 0);
-      if (valA < valB) return sortDir === "asc" ? -1 : 1;
-      if (valA > valB) return sortDir === "asc" ? 1 : -1;
-      return 0;
-    });
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return students
+      .filter(
+        (s) =>
+          !q ||
+          s.studentname?.toLowerCase().includes(q) ||
+          s.accountId?.email?.toLowerCase().includes(q),
+      )
+      .sort((a, b) => {
+        const valA = sortKey === "name" ? a.studentname?.toLowerCase() || "" : new Date(a.createdAt || 0);
+        const valB = sortKey === "name" ? b.studentname?.toLowerCase() || "" : new Date(b.createdAt || 0);
+        if (valA < valB) return sortDir === "asc" ? -1 : 1;
+        if (valA > valB) return sortDir === "asc" ? 1 : -1;
+        return 0;
+      });
+  }, [students, search, sortKey, sortDir]);
+
+  // Back to the first batch whenever the search or sort changes
+  useEffect(() => setVisible(PAGE_STEP), [search, sortKey, sortDir]);
+
+  const shown = filtered.slice(0, visible);
+  const remaining = filtered.length - shown.length;
+
+  // The intake desk sticks to the top while scrolling, but only beside the
+  // roster (wide screens) and only when the whole form fits in the window.
+  const deskRef = useRef(null);
+  const [canStick, setCanStick] = useState(false);
+  useEffect(() => {
+    const el = deskRef.current;
+    if (!el) return undefined;
+    const check = () =>
+      setCanStick(window.innerWidth >= 1024 && el.offsetHeight + STICKY_TOP * 2 <= window.innerHeight);
+    check();
+    const ro = new ResizeObserver(check);
+    ro.observe(el);
+    window.addEventListener("resize", check);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", check);
+    };
+  }, [loading]);
+
+  const openProfile = (std) => {
+    const accountId = accountIdOf(std);
+    if (accountId) navigate(`/admin/profile/${accountId}`);
+  };
 
   if (loading)
     return (
-      <div className="min-h-screen t-page flex items-center justify-center">
-        <div className="w-10 h-10 border-[3px] border-blue-200 border-t-blue-500 rounded-full animate-spin" />
+      <div className="py-32 flex items-center justify-center" role="status" aria-label="Loading students">
+        <div className="w-10 h-10 border-[3px] border-ed-line border-t-ed-accent rounded-full animate-spin" />
       </div>
     );
 
   return (
-    <div className="min-h-screen t-page flex flex-col">
-      {showAdd && (
-        <AddStudentModal
-          onClose={() => setShowAdd(false)}
-          onAdded={fetchStudents}
-        />
-      )}
-      {toDelete && (
-        <DeleteModal
-          student={toDelete}
-          onCancel={() => setToDelete(null)}
-          onConfirm={confirmDelete}
-        />
-      )}
+    <div className="flex flex-col pb-14">
+      <PageMasthead
+        kicker="Admin panel · Students"
+        title={
+          <>
+            The roll, <span className="italic">and the desk</span>
+          </>
+        }
+        actions={
+          <p className="m-0 max-w-[380px] text-sm leading-relaxed text-ed-muted">
+            Every registered student on the left. Enrol a new one on the right — all five fields are required.
+          </p>
+        }
+      />
 
-      <div className="px-8 py-5 pt-20 bg-gray-800 text-white" >
-        <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:mt-[4rem]">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-1" style={{ color: "#7c3aed" }}>
-              Admin Panel
-            </p>
-            <h1 className="text-2xl font-bold" >Student List</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="px-4 py-2 rounded-xl flex items-center gap-2" style={{ background: "#ede9fe", border: "1px solid #c4b5fd" }}>
-              <span className="text-xs font-medium" style={{ color: "#6d28d9" }}>
-                Total Students
-              </span>
-              <span className="text-sm font-bold" style={{ color: "#7c3aed" }}>
-                {students.length}
+      <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_400px] gap-8 items-start">
+        {/* ── Roster ── */}
+        <section aria-label="Registered students" className="min-w-0 bg-ed-paper border border-ed-line rounded-md">
+          <div className="flex flex-wrap items-end justify-between gap-4 px-[22px] pt-[18px] pb-3.5 border-b-[1.5px] border-ed-ink">
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-display text-[2.1rem] font-medium leading-none text-ed-ink">{filtered.length}</span>
+              <span className="text-[13px] font-semibold text-ed-muted">
+                {search.trim() ? `of ${students.length} students` : "students"}
               </span>
             </div>
-            <button
-              onClick={() => setShowAdd(true)}
-              className="px-4 py-2 text-white text-sm font-semibold rounded-xl transition-all flex items-center gap-2 border-none cursor-pointer"
-              style={{ background: "linear-gradient(135deg,#2563eb,#4f46e5)" }}
-            >
-              <i className="fa-solid fa-plus text-xs" /> Add Student
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col">
-        <InstructionNote
-          title="Student List Management"
-          instructions={[
-            "View all registered students in the table below",
-            "Use the search bar to filter by name or email",
-            "Click 'Add Student' to create new student accounts",
-            "Use action buttons to edit or delete student records"
-          ]}
-          icon="fas fa-users"
-        />
-      </div>
-
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col flex-1">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <p className="text-sm t-text-muted">{filtered.length} students</p>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
-              {[{ key: "name", label: "Name", icon: "fa-arrow-down-a-z" }, { key: "date", label: "Date", icon: "fa-calendar" }].map(({ key, label, icon }) => (
-                <button key={key} onClick={() => toggleSort(key)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
-                  style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
-                  <i className={`fa-solid ${icon} text-[10px]`} />
-                  {label}
-                  {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
-                </button>
-              ))}
-            </div>
-            <div className="relative">
-              <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-text-muted text-sm pointer-events-none" />
-              <input onChange={(e) => setSearch(e.target.value)} type="text" placeholder="Search by name or email..."
-                className="w-full md:w-72 pl-10 pr-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted" />
+            <div className="flex flex-wrap items-end gap-3.5">
+              <div role="group" aria-label="Sort students" className="flex gap-1 p-[3px] bg-ed-soft rounded-full">
+                {SORTS.map(({ key, label }) => {
+                  const active = sortKey === key;
+                  return (
+                    <button
+                      key={key}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => toggleSort(key)}
+                      aria-label={
+                        active
+                          ? `Sort by ${label.toLowerCase()}, ${sortDir === "asc" ? "ascending" : "descending"}`
+                          : `Sort by ${label.toLowerCase()}`
+                      }
+                      className={`h-[34px] px-3.5 rounded-full border-0 text-xs font-semibold cursor-pointer transition-all ${
+                        active ? "bg-ed-paper text-ed-ink" : "bg-transparent text-ed-muted hover:text-ed-ink"
+                      }`}
+                    >
+                      {label}
+                      {active && <span aria-hidden="true">{sortDir === "asc" ? " ↑" : " ↓"}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <label className="flex items-center gap-2 h-10 border-b-[1.5px] border-ed-ink text-ed-muted">
+                <i className="fa-solid fa-magnifying-glass text-xs" aria-hidden="true" />
+                <span className="sr-only">Search students by name or email</span>
+                <input
+                  type="search"
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Name or email…"
+                  className="w-[190px] max-w-full bg-transparent border-0 outline-none text-sm text-ed-ink placeholder:text-ed-faint"
+                />
+              </label>
             </div>
           </div>
-        </div>
 
-        <div className="t-card rounded-lg t-card overflow-hidden">
           {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 gap-3 t-text-muted">
-              <i className="fa-solid fa-users-viewfinder text-4xl" />
-              <p className="text-sm font-medium">No students found</p>
+            <div className="flex flex-col items-center justify-center py-24 gap-3 text-ed-muted">
+              <i className="fa-solid fa-users-viewfinder text-4xl text-ed-faint" aria-hidden="true" />
+              <p className="m-0 text-sm font-medium">
+                {students.length === 0 ? "No students registered yet" : "No students found"}
+              </p>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr style={{ background: "#f7f9fc", borderBottom: "1px solid #dde3ed" }}>
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
-                      Name
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
-                      Email
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
-                      Phone
-                    </th>
-                    <th className="px-6 py-4 text-center text-xs font-semibold uppercase tracking-wider" style={{ color: "#8a99b0" }}>
-                      Actions
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((std, i) => (
-                    <tr key={std._id || i} className="t-table-row">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                            {std.studentname?.[0]?.toUpperCase()}
-                          </div>
-                          <div>
-                            <button
-                              onClick={() => {
-                                const accountId = typeof std.accountId === "object" ? std.accountId?._id : std.accountId;
-                                if (accountId) navigate(`/admin/profile/${accountId}`);
-                              }}
-                              className="font-semibold text-sm text-blue-600 hover:text-blue-800 hover:underline transition-colors text-left cursor-pointer border-none bg-transparent p-0"
-                            >
-                              {std.studentname}
-                            </button>
-                            <span className="text-xs t-text-muted block">
-                              ID: {std._id?.slice(-8).toUpperCase()}
-                            </span>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm ">
-                          {std.accountId?.email || "—"}
+            <ul className="list-none m-0 p-0">
+              {shown.map((std, i) => {
+                const pending = toDelete && toDelete._id === std._id;
+                return (
+                  <li key={std._id || i}>
+                    <div
+                      className={`grid grid-cols-[minmax(0,1fr)_auto] xl:grid-cols-[minmax(180px,1.3fr)_minmax(0,1.5fr)_120px_84px] gap-x-3.5 gap-y-1 items-center px-[22px] py-[11px] border-b border-ed-soft ${
+                        pending ? "bg-ed-warn-soft" : ""
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <span
+                          className="w-9 h-9 rounded-full bg-ed-soft border border-ed-line font-display text-base text-ed-ink flex items-center justify-center flex-none"
+                          aria-hidden="true"
+                        >
+                          {std.studentname?.[0]?.toUpperCase() || "?"}
                         </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm t-text-muted">
-                          {std.accountId?.phoneNumber || "—"}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <div className="flex items-center justify-center gap-2">
+                        <div className="min-w-0">
                           <button
-                            onClick={() => {
-                              const accountId = typeof std.accountId === "object" ? std.accountId?._id : std.accountId;
-                              if (accountId) navigate(`/admin/profile/${accountId}`);
-                            }}
-                            className="w-9 h-9 rounded-xl bg-blue-50 text-blue-500 hover:bg-blue-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
-                            title="View Profile"
+                            type="button"
+                            onClick={() => openProfile(std)}
+                            className="block max-w-full truncate p-0 border-0 bg-transparent text-left font-display text-lg font-medium text-ed-ink hover:text-ed-accent cursor-pointer"
                           >
-                            <i className="fa-solid fa-eye text-sm" />
+                            {std.studentname || "Unnamed student"}
                           </button>
-                          <button
-                            onClick={() => setToDelete(std)}
-                            className="w-9 h-9 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
-                            title="Delete"
-                          >
-                            <i className="fa-solid fa-trash-can text-sm" />
-                          </button>
+                          <span className="block text-xs font-mono text-ed-muted">
+                            ID: {std._id?.slice(-8).toUpperCase()}
+                          </span>
+                          {/* Contact details under the name on narrower screens */}
+                          <span className="xl:hidden block text-[13px] text-ed-muted truncate">
+                            {std.accountId?.email || "—"}
+                            {std.accountId?.phoneNumber ? ` · ${std.accountId.phoneNumber}` : ""}
+                          </span>
                         </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                      </div>
+                      <div className="hidden xl:block text-sm text-ed-ink truncate">
+                        {std.accountId?.email || "—"}
+                      </div>
+                      <div className="hidden xl:block text-sm text-ed-muted">
+                        {std.accountId?.phoneNumber || "—"}
+                      </div>
+                      <div className="flex gap-1.5 justify-end">
+                        <button
+                          type="button"
+                          onClick={() => openProfile(std)}
+                          aria-label={`View profile of ${std.studentname || "student"}`}
+                          title="View profile"
+                          className="w-9 h-9 rounded-full border border-ed-line bg-ed-paper text-ed-ink hover:border-ed-ink inline-flex items-center justify-center cursor-pointer transition-all"
+                        >
+                          <i className="fa-solid fa-eye text-[13px]" aria-hidden="true" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setToDelete(std)}
+                          aria-label={`Delete ${std.studentname || "student"}`}
+                          aria-expanded={!!pending}
+                          title="Delete"
+                          className="w-9 h-9 rounded-full border border-ed-line bg-ed-paper text-ed-danger hover:border-ed-danger inline-flex items-center justify-center cursor-pointer transition-all"
+                        >
+                          <i className="fa-solid fa-trash-can text-[13px]" aria-hidden="true" />
+                        </button>
+                      </div>
+                    </div>
+                    {pending && (
+                      <ConfirmBar
+                        student={std}
+                        deleting={deleting}
+                        onCancel={() => setToDelete(null)}
+                        onConfirm={confirmDelete}
+                      />
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+
+          {filtered.length > 0 && (
+            <div className="flex flex-wrap justify-between items-center gap-3 px-[22px] py-3.5 text-[13px] text-ed-muted">
+              <span>
+                Showing {shown.length} of {filtered.length}
+              </span>
+              {remaining > 0 && (
+                <PillButton
+                  variant="quiet"
+                  className="h-[38px] px-[18px] text-[13px]"
+                  onClick={() => setVisible((v) => v + PAGE_STEP)}
+                >
+                  Load more ({Math.min(PAGE_STEP, remaining)})
+                </PillButton>
+              )}
             </div>
           )}
-        </div>
+        </section>
+
+        {/* ── Intake desk ── */}
+        <aside
+          ref={deskRef}
+          aria-label="Add student"
+          className="self-start bg-ed-paper border border-ed-line rounded-md px-[26px] pt-6 pb-[26px]"
+          style={canStick ? { position: "sticky", top: STICKY_TOP } : undefined}
+        >
+          <IntakeDesk onAdded={() => fetchStudents({ quiet: true })} />
+        </aside>
       </div>
     </div>
   );

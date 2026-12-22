@@ -1,57 +1,136 @@
-import React, { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import React, { useEffect, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import Swal from "sweetalert2";
 import { adminProfAccountAPI } from "../../services/api";
-import InstructionNote from "../shared/InstructionNote";
+import { Kicker, PillButton } from "./editorial/AdminLayout";
+import { UserAccountModal } from "./UserAccountModal";
+import { DialogShell, DialogNote, Spinner } from "./editorial/Dialog";
 
-const Spinner = () => (
-  <div className="min-h-screen t-page flex items-center justify-center">
-    <div className="w-10 h-10 border-[3px] border-blue-200 border-t-blue-500 rounded-full animate-spin" />
-  </div>
-);
+const PAGE_STEP = 12; // cards shown at first, and added by "Show more"
 
-const DeleteModal = ({ account, onCancel, onConfirm }) => (
-  <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex justify-center items-center p-4">
-    <div className="w-[28rem]  rounded-lg t-card shadow-2xl p-8 text-center">
-      <div className="w-14 h-14 bg-red-50 rounded-lg t-card flex items-center justify-center text-red-500 mx-auto mb-5">
-        <i className="fa-solid fa-triangle-exclamation text-2xl" />
-      </div>
-      <h4 className="text-xl font-bold  mb-2">Delete Account?</h4>
-      <p className="muted text-sm leading-relaxed mb-7 px-2">
-        This will permanently delete{" "}
-        <span className="primary font-semibold">{account.email}</span>.
-      </p>
-      <div className="flex gap-3">
-        <button
-          onClick={onCancel}
-          className="flex-1 py-3 t-muted t-border rounded-xl  text-sm font-semibold hover:t-muted transition-all cursor-pointer"
-        >
+const ROLE_FILTERS = [
+  { key: "all", label: "Everyone" },
+  { key: "Doctor", label: "Professors" },
+  { key: "Admin", label: "Admins" },
+];
+
+const SORTS = [
+  { key: "name", label: "A–Z" },
+  { key: "date", label: "Newest" },
+];
+
+const roleLabel = (role) => (role === "Doctor" ? "Professor" : role);
+const initialOf = (name = "") => name.replace(/^Dr\.?\s*/i, "").trim()[0]?.toUpperCase() || "?";
+
+// ── Delete confirmation ────────────────────────────────────────────────────
+const DeleteModal = ({ account, deleting, onCancel, onConfirm }) => (
+  <DialogShell
+    id="dlg-delete-account"
+    kicker="Accounts"
+    danger
+    title="Delete account"
+    name={account.name}
+    onClose={onCancel}
+    busy={deleting}
+    width="max-w-[30rem]"
+    footer={
+      <>
+        <PillButton variant="quiet" onClick={onCancel} disabled={deleting}>
           Cancel
-        </button>
-        <button
-          onClick={onConfirm}
-          className="flex-1 py-3 bg-red-500 hover:bg-red-600 rounded-xl text-white text-sm font-semibold transition-all cursor-pointer border-none"
-        >
-          Delete
-        </button>
-      </div>
-    </div>
-  </div>
+        </PillButton>
+        <PillButton variant="danger" onClick={onConfirm} disabled={deleting}>
+          {deleting && <Spinner />}
+          {deleting ? "Deleting…" : "Delete"}
+        </PillButton>
+      </>
+    }
+  >
+    <DialogNote tone="danger">
+      This permanently deletes the {roleLabel(account.role).toLowerCase()} account
+      {account.email ? (
+        <>
+          {" "}<span className="font-semibold">{account.email}</span>
+        </>
+      ) : null}
+      . They will no longer be able to sign in. This can't be undone.
+    </DialogNote>
+  </DialogShell>
 );
 
+// ── One person card ────────────────────────────────────────────────────────
+const PersonCard = ({ acc, onDelete }) => {
+  const isAdmin = acc.role === "Admin";
+  return (
+    <article className="bg-ed-paper border border-ed-line rounded-md p-[22px] flex flex-col gap-4">
+      <div className="flex justify-between items-start gap-2.5">
+        <span
+          className="w-14 h-14 rounded-full bg-ed-soft border border-ed-line font-display text-2xl text-ed-ink flex items-center justify-center"
+          aria-hidden="true"
+        >
+          {initialOf(acc.name)}
+        </span>
+        <span
+          className={`px-2.5 py-1 rounded-full text-xs font-semibold ${
+            isAdmin ? "bg-ed-warn-soft text-ed-warn" : "bg-ed-soft text-ed-ink"
+          }`}
+        >
+          {roleLabel(acc.role)}
+        </span>
+      </div>
+
+      <div className="min-w-0">
+        <Link
+          to={`/admin/profile/${acc._id}`}
+          className="font-display text-[1.375rem] leading-tight font-medium text-ed-ink no-underline hover:text-ed-accent break-words"
+        >
+          {acc.name}
+        </Link>
+        {acc.username && (
+          <p className="m-0 mt-1 text-[13px] text-ed-muted font-mono truncate">@{acc.username}</p>
+        )}
+      </div>
+
+      <dl className="m-0 grid grid-cols-[56px_minmax(0,1fr)] gap-x-2.5 gap-y-1.5 text-[13px] border-t border-dashed border-ed-line pt-3.5">
+        <dt className="text-ed-muted">Email</dt>
+        <dd className="m-0 truncate text-ed-ink" title={acc.email}>{acc.email || "—"}</dd>
+        <dt className="text-ed-muted">Phone</dt>
+        <dd className={`m-0 ${acc.phoneNumber ? "text-ed-ink" : "text-ed-muted italic"}`}>
+          {acc.phoneNumber || "Not added"}
+        </dd>
+      </dl>
+
+      <div className="flex gap-2 mt-auto">
+        <Link
+          to={`/admin/profile/${acc._id}`}
+          className="flex-1 h-[38px] rounded-full border border-ed-ink text-ed-ink text-[13px] font-semibold flex items-center justify-center no-underline hover:bg-ed-soft transition-colors"
+        >
+          View profile
+        </Link>
+        <button
+          type="button"
+          onClick={() => onDelete(acc)}
+          aria-label={`Delete ${acc.name}`}
+          title="Delete account"
+          className="w-[38px] h-[38px] rounded-full border border-ed-line bg-transparent text-ed-danger cursor-pointer hover:border-ed-danger transition-colors"
+        >
+          <i className="fa-solid fa-trash-can text-[13px]" aria-hidden="true" />
+        </button>
+      </div>
+    </article>
+  );
+};
+
+// ── Page ───────────────────────────────────────────────────────────────────
 export const AdminProfessorsAccount = () => {
-  const navigate = useNavigate();
   const [accounts, setAccounts] = useState([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [toDelete, setToDelete] = useState(null);
+  const [roleFilter, setRoleFilter] = useState("all");
   const [sortKey, setSortKey] = useState("name");
-  const [sortDir, setSortDir] = useState("asc");
-
-  const toggleSort = (key) => {
-    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
-    else { setSortKey(key); setSortDir("asc"); }
-  };
+  const [visible, setVisible] = useState(PAGE_STEP);
+  const [toDelete, setToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+  const [showCreate, setShowCreate] = useState(false);
 
   const fetchAccounts = async () => {
     try {
@@ -60,24 +139,9 @@ export const AdminProfessorsAccount = () => {
       if (res.success) setAccounts(res.data);
     } catch (e) {
       console.error(e);
+      Swal.fire({ icon: "error", title: "Error", text: "Failed to load accounts" });
     } finally {
       setLoading(false);
-    }
-  };
-
-  const confirmDelete = async () => {
-    try {
-      await adminProfAccountAPI.delete(toDelete._id);
-      setToDelete(null);
-      fetchAccounts();
-      Swal.fire({
-        icon: "success",
-        title: "Account deleted",
-        showConfirmButton: false,
-        timer: 1200,
-      });
-    } catch (e) {
-      Swal.fire({ icon: "error", title: "Error", text: e.message });
     }
   };
 
@@ -85,179 +149,173 @@ export const AdminProfessorsAccount = () => {
     fetchAccounts();
   }, []);
 
-  const filtered = accounts
-    .filter((a) => {
-      const q = search.toLowerCase();
-      return (!q || a.name?.toLowerCase().includes(q) || a.email?.toLowerCase().includes(q) || a.role?.toLowerCase().includes(q));
-    })
-    .sort((a, b) => {
-      const valA = sortKey === "name" ? (a.name?.toLowerCase() || "") : new Date(a.createdAt || 0);
-      const valB = sortKey === "name" ? (b.name?.toLowerCase() || "") : new Date(b.createdAt || 0);
-      if (valA < valB) return sortDir === "asc" ? -1 : 1;
-      if (valA > valB) return sortDir === "asc" ? 1 : -1;
-      return 0;
-    });
+  // Start again from the first cards whenever the view changes
+  useEffect(() => setVisible(PAGE_STEP), [search, roleFilter, sortKey]);
 
-  const admins = accounts.filter((a) => a.role === "Admin").length;
-  const doctors = accounts.filter((a) => a.role === "Doctor").length;
+  const confirmDelete = async () => {
+    try {
+      setDeleting(true);
+      await adminProfAccountAPI.delete(toDelete._id);
+      setToDelete(null);
+      fetchAccounts();
+      Swal.fire({ icon: "success", title: "Account deleted", showConfirmButton: false, timer: 1200 });
+    } catch (e) {
+      Swal.fire({ icon: "error", title: "Error", text: e.message });
+    } finally {
+      setDeleting(false);
+    }
+  };
 
-  if (loading) return <Spinner />;
+  const counts = useMemo(
+    () => ({
+      all: accounts.length,
+      Doctor: accounts.filter((a) => a.role === "Doctor").length,
+      Admin: accounts.filter((a) => a.role === "Admin").length,
+    }),
+    [accounts],
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return accounts
+      .filter((a) => roleFilter === "all" || a.role === roleFilter)
+      .filter(
+        (a) =>
+          !q ||
+          a.name?.toLowerCase().includes(q) ||
+          a.email?.toLowerCase().includes(q) ||
+          a.username?.toLowerCase().includes(q) ||
+          roleLabel(a.role)?.toLowerCase().includes(q),
+      )
+      .sort((a, b) =>
+        sortKey === "name"
+          ? (a.name || "").localeCompare(b.name || "")
+          : new Date(b.createdAt || 0) - new Date(a.createdAt || 0),
+      );
+  }, [accounts, search, roleFilter, sortKey]);
+
+  const shown = filtered.slice(0, visible);
+  const remaining = filtered.length - shown.length;
 
   return (
-    <div className="min-h-screen t-page flex flex-col">
+    <div className="flex flex-col pb-14">
       {toDelete && (
         <DeleteModal
           account={toDelete}
+          deleting={deleting}
           onCancel={() => setToDelete(null)}
           onConfirm={confirmDelete}
         />
       )}
-      <div className="px-8 py-5 pt-20 bg-gradient-to-r bg-gray-800 text-white ">
-        <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:mt-[4rem]">
-          <div>
-            <p className="text-xs font-semibold uppercase tracking-widest mb-1 text-blue-400">
-              Admin Panel
-            </p>
-            <h1 className="text-2xl font-bold text-white">
-              Faculty &amp; Admin Accounts
-            </h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="px-4 py-2 rounded-xl flex items-center gap-2 bg-amber-500/10 border border-amber-500/20">
-              <span className="text-xs font-medium text-amber-300">Admins</span>
-              <span className="text-sm font-bold text-amber-400">{admins}</span>
-            </div>
-            <div className="px-4 py-2 rounded-xl flex items-center gap-2 bg-blue-500/10 border border-blue-500/20">
-              <span className="text-xs font-medium text-blue-300">
-                Professors
-              </span>
-              <span className="text-sm font-bold text-blue-400">{doctors}</span>
-            </div>
-          </div>
+      {showCreate && (
+        <UserAccountModal onClose={() => setShowCreate(false)} onAccountAdded={fetchAccounts} />
+      )}
+
+      {/* Masthead */}
+      <section className="grid grid-cols-1 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] gap-10 items-end pt-11 pb-8 border-b border-ed-line">
+        <div>
+          <Kicker>
+            The directory · {counts.all} {counts.all === 1 ? "person" : "people"}
+          </Kicker>
+          <h1 className="mt-3 mb-0 font-display text-4xl md:text-[3.75rem] leading-[1.02] font-medium tracking-[-0.02em] text-ed-ink">
+            Who runs and teaches <span className="italic text-ed-accent">Edugate</span>.
+          </h1>
         </div>
-      </div>
 
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col">
-        <InstructionNote
-          title="Professor Accounts Management"
-          instructions={[
-            "View all faculty and admin accounts in the table below",
-            "Use the search bar to filter by name, email, or role",
-            "Click on account actions to edit or delete accounts",
-            "Account statistics are shown in the header above"
-          ]}
-          icon="fas fa-user-shield"
-        />
-      </div>
-
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col flex-1">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <p className="text-sm ">{filtered.length} accounts</p>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
-              {[{ key: "name", label: "Name", icon: "fa-arrow-down-a-z" }, { key: "date", label: "Date", icon: "fa-calendar" }].map(({ key, label, icon }) => (
-                <button key={key} onClick={() => toggleSort(key)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
-                  style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
-                  <i className={`fa-solid ${icon} text-[10px]`} />
-                  {label}
-                  {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
+        <div className="flex flex-col gap-3.5">
+          <label className="flex items-center gap-2.5 h-12 border-b-[1.5px] border-ed-ink text-ed-muted">
+            <i className="fa-solid fa-magnifying-glass text-sm" aria-hidden="true" />
+            <span className="sr-only">Search the directory</span>
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              type="text"
+              placeholder="Search by name, email or role…"
+              className="flex-1 bg-transparent border-0 outline-none text-[17px] text-ed-ink placeholder:text-ed-faint"
+            />
+          </label>
+          <div className="flex flex-wrap gap-2 items-center">
+            {ROLE_FILTERS.map((f) => {
+              const on = roleFilter === f.key;
+              return (
+                <button
+                  key={f.key}
+                  type="button"
+                  aria-pressed={on}
+                  onClick={() => setRoleFilter(f.key)}
+                  className={`h-9 px-3.5 rounded-full text-[13px] font-semibold cursor-pointer transition-colors border ${
+                    on ? "bg-ed-ink text-ed-bg border-ed-ink" : "bg-transparent text-ed-ink border-ed-line hover:border-ed-ink"
+                  }`}
+                >
+                  {f.label} <span className={on ? "opacity-75" : "text-ed-muted"}>{counts[f.key]}</span>
                 </button>
-              ))}
-            </div>
-            <div className="relative">
-              <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2  text-sm pointer-events-none" />
-              <input onChange={(e) => setSearch(e.target.value)} type="text" placeholder="Search by name, email or role..."
-                className="w-full md:w-72 pl-10 pr-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:muted" />
-            </div>
+              );
+            })}
+            <span className="flex-1" />
+            <PillButton variant="solid" className="h-10 px-[18px] text-[13px]" onClick={() => setShowCreate(true)}>
+              <i className="fa-solid fa-plus text-xs" aria-hidden="true" /> New account
+            </PillButton>
           </div>
         </div>
+      </section>
 
-        <div className=" rounded-lg t-card overflow-hidden">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 gap-3 ">
-              <i className="fa-solid fa-users-slash text-4xl" />
-              <p className="text-sm font-medium">No accounts found</p>
-            </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse ">
-               <thead>
-  <tr className="bg-gray-800">
-    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
-      Name
-    </th>
-    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
-      Username
-    </th>
-    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
-      Email
-    </th>
-    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
-      Phone
-    </th>
-    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
-      Role
-    </th>
-    <th className="px-6 py-4 text-center text-xs font-semibold text-gray-300 uppercase tracking-wider">
-      Actions
-    </th>
-  </tr>
-</thead>
-                <tbody>
-                  {filtered.map((acc, i) => (
-                    <tr key={acc._id || i} className="t-table-row">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                            {acc.name?.[0]?.toUpperCase()}
-                          </div>
-                          <button
-                            onClick={() => navigate(`/admin/profile/${acc._id}`)}
-                            className="font-semibold text-sm text-blue-600 hover:text-blue-800 hover:underline transition-colors text-left"
-                          >
-                            {acc.name}
-                          </button>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm  font-mono">
-                          {acc.username}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm ">{acc.email}</span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm ">
-                          {acc.phoneNumber || "—"}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span
-                          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold ${acc.role === "Admin" ? "bg-amber-50 text-amber-600 border border-amber-200" : "bg-blue-50 text-blue-600 border border-blue-200"}`}
-                        >
-                          <i
-                            className={`fa-solid ${acc.role === "Admin" ? "fa-crown" : "fa-chalkboard-user"} text-[10px]`}
-                          />
-                          {acc.role === "Doctor" ? "Professor" : acc.role}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-center">
-                        <button
-                          onClick={() => setToDelete(acc)}
-                          className="w-9 h-9 rounded-xl bg-red-50 text-red-500 hover:bg-red-100 transition-all inline-flex items-center justify-center cursor-pointer border-none"
-                        >
-                          <i className="fa-solid fa-trash-can text-sm" />
-                        </button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+      {/* Result line + sort */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-6">
+        <p className="m-0 text-[13px] text-ed-muted">
+          {loading ? "Loading accounts…" : (
+            <>
+              <span className="font-semibold text-ed-ink">{filtered.length}</span>{" "}
+              {filtered.length === 1 ? "account" : "accounts"}
+              {search && <> matching “{search}”</>}
+            </>
+          )}
+        </p>
+        <div className="flex gap-4 text-[13px] font-semibold" role="group" aria-label="Sort accounts">
+          {SORTS.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              aria-pressed={sortKey === s.key}
+              onClick={() => setSortKey(s.key)}
+              className={`pb-1 bg-transparent border-0 border-b-2 cursor-pointer ${
+                sortKey === s.key ? "text-ed-accent border-ed-accent" : "text-ed-muted border-transparent hover:text-ed-ink"
+              }`}
+            >
+              {s.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Cards */}
+      {loading ? (
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-[18px] pt-5" aria-hidden="true">
+          {Array.from({ length: 8 }).map((_, i) => (
+            <div key={i} className="h-[260px] rounded-md border border-ed-line bg-ed-paper animate-pulse" />
+          ))}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="py-24 text-center">
+          <p className="m-0 font-display text-2xl text-ed-ink">No one matches.</p>
+          <p className="m-0 mt-2 text-sm text-ed-muted">Try another name, or show everyone.</p>
+        </div>
+      ) : (
+        <>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(280px,1fr))] gap-[18px] pt-5">
+            {shown.map((acc, i) => (
+              <PersonCard key={acc._id || i} acc={acc} onDelete={setToDelete} />
+            ))}
+          </div>
+          {remaining > 0 && (
+            <div className="flex justify-center pt-8">
+              <PillButton variant="quiet" className="h-[46px] px-[26px]" onClick={() => setVisible((v) => v + PAGE_STEP)}>
+                Show {Math.min(PAGE_STEP, remaining)} more
+                <span className="text-ed-muted font-medium">· {remaining} left</span>
+              </PillButton>
             </div>
           )}
-        </div>
-      </div>
+        </>
+      )}
     </div>
   );
 };

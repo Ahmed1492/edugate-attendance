@@ -2,6 +2,15 @@ import React, { useState } from "react";
 import Swal from "sweetalert2";
 import Joi from "joi";
 import { adminProfAccountAPI, studentAccountAPI } from "../../services/api";
+import { PillButton } from "./editorial/AdminLayout";
+import {
+  DialogShell,
+  FieldLabel,
+  DialogInput,
+  FieldError,
+  PillChoice,
+  Spinner,
+} from "./editorial/Dialog";
 
 // ── Trigger button shown on the dashboard ──────────────────────────────────
 export const UserAccountButton = () => {
@@ -10,49 +19,80 @@ export const UserAccountButton = () => {
     <>
       {open && <UserAccountModal onClose={() => setOpen(false)} />}
       <button
+        type="button"
         onClick={() => setOpen(true)}
-        className="w-full flex flex-col items-center justify-center gap-2.5 rounded-lg t-card border-2 border-dashed border-gray-200 hover:border-gray-400 hover:bg-gray-50 transition-all cursor-pointer group h-full min-h-[10rem] bg-white"
+        className="w-full h-full min-h-[10rem] flex flex-col items-center justify-center gap-2.5 rounded-md border-[1.5px] border-dashed border-ed-line bg-ed-paper text-ed-muted hover:border-ed-ink hover:text-ed-ink transition-colors cursor-pointer"
       >
-        <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-gray-800 text-white group-hover:bg-gray-600 transition-all text-white">
-          <i className="fa-solid fa-plus text-base" />
-        </div>
-        <div className="text-center">
-          <p className="text-sm font-semibold text-gray-500 group-hover:text-gray-700 transition-colors leading-tight">
-            Create New
-          </p>
-          <p className="text-sm font-semibold text-gray-500 group-hover:text-gray-700 transition-colors leading-tight">
-            User Account
-          </p>
-        </div>
+        <span className="w-10 h-10 rounded-full flex items-center justify-center bg-ed-ink text-ed-bg">
+          <i className="fa-solid fa-plus text-base" aria-hidden="true" />
+        </span>
+        <span className="text-sm font-semibold leading-tight text-center">
+          Create New
+          <br />
+          User Account
+        </span>
       </button>
     </>
   );
 };
 
-// ── Field Component (moved outside to prevent recreation) ──────────────────
-const Field = ({ id, label, type = "text", placeholder, value, onChange, disabled }) => (
+const ROLES = ["Admin", "Doctor", "Student"];
+
+const schema = Joi.object({
+  name: Joi.string().min(3).max(50).required().messages({
+    "string.empty": "Name is required.",
+    "string.min": "Name min 3 chars.",
+  }),
+  username: Joi.string()
+    .min(3)
+    .max(50)
+    .required()
+    .messages({ "string.empty": "Username is required." }),
+  email: Joi.string()
+    .min(5)
+    .max(50)
+    .email({ tlds: { allow: false } })
+    .required()
+    .messages({
+      "string.empty": "Email is required.",
+      "string.email": "Invalid email.",
+    }),
+  phoneNumber: Joi.string()
+    .pattern(/^[0-9]{10,22}$/)
+    .required()
+    .messages({
+      "string.empty": "Phone is required.",
+      "string.pattern.base": "Invalid phone.",
+    }),
+  password: Joi.string().min(6).required().messages({
+    "string.empty": "Password is required.",
+    "string.min": "Min 6 chars.",
+  }),
+  role: Joi.string().valid("Admin", "Student", "Doctor").required(),
+});
+
+// ── One labelled text field (defined at module level, not inside render) ───
+const Field = ({ id, label, type = "text", placeholder, value, onChange, disabled, error }) => (
   <div>
-    <label
-      className="block text-xs font-semibold t-text-muted mb-1.5"
-      htmlFor={id}
-    >
-      {label}
-    </label>
-    <input
+    <FieldLabel htmlFor={id}>{label}</FieldLabel>
+    <DialogInput
       id={id}
       type={type}
       placeholder={placeholder}
       value={value}
       onChange={onChange}
       disabled={disabled}
-      className="w-full py-2.5 px-3.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted"
+      invalid={!!error}
+      aria-describedby={error ? `${id}-error` : undefined}
     />
+    <FieldError id={`${id}-error`}>{error}</FieldError>
   </div>
 );
 
 // ── Modal ──────────────────────────────────────────────────────────────────
 export const UserAccountModal = ({ onClose, onAccountAdded }) => {
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState({});
   const [form, setForm] = useState({
     name: "",
     username: "",
@@ -62,54 +102,33 @@ export const UserAccountModal = ({ onClose, onAccountAdded }) => {
     role: "Doctor",
   });
 
-  const update = (e) =>
-    setForm((p) => ({ ...p, [e.target.id]: e.target.value }));
-  const updateRole = (e) => setForm((p) => ({ ...p, role: e.target.value }));
+  const update = (e) => {
+    const { id, value } = e.target;
+    setForm((p) => ({ ...p, [id]: value }));
+    setErrors((p) => (p[id] ? { ...p, [id]: undefined } : p));
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    const schema = Joi.object({
-      name: Joi.string().min(3).max(50).required().messages({
-        "string.empty": "Name is required.",
-        "string.min": "Name min 3 chars.",
-      }),
-      username: Joi.string()
-        .min(3)
-        .max(50)
-        .required()
-        .messages({ "string.empty": "Username is required." }),
-      email: Joi.string()
-        .min(5)
-        .max(50)
-        .email({ tlds: { allow: false } })
-        .required()
-        .messages({
-          "string.empty": "Email is required.",
-          "string.email": "Invalid email.",
-        }),
-      phoneNumber: Joi.string()
-        .pattern(/^[0-9]{10,22}$/)
-        .required()
-        .messages({
-          "string.empty": "Phone is required.",
-          "string.pattern.base": "Invalid phone.",
-        }),
-      password: Joi.string().min(6).required().messages({
-        "string.empty": "Password is required.",
-        "string.min": "Min 6 chars.",
-      }),
-      role: Joi.string().valid("Admin", "Student", "Doctor").required(),
-    });
 
-    const { error } = schema.validate(form, { abortEarly: true });
+    // Collect every field's first message for the inline errors; the Swal
+    // still shows the first problem, as before.
+    const { error } = schema.validate(form, { abortEarly: false });
     if (error) {
+      const next = {};
+      error.details.forEach((d) => {
+        const key = d.path[0];
+        if (!next[key]) next[key] = d.message;
+      });
+      setErrors(next);
       Swal.fire({
         icon: "warning",
         title: "Validation",
-        html: error.details.map((e) => `<p>${e.message}</p>`).join(""),
+        html: `<p>${error.details[0].message}</p>`,
       });
       return;
     }
+    setErrors({});
 
     try {
       setLoading(true);
@@ -149,109 +168,89 @@ export const UserAccountModal = ({ onClose, onAccountAdded }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-slate-900/40 backdrop-blur-sm flex justify-center items-center p-4">
-      <div className="w-[26rem]  rounded-lg t-card shadow-2xl p-6 max-h-[90vh] overflow-y-auto">
-        <div className="flex justify-between items-center mb-5">
-          <div>
-            <h4 className="text-base font-bold ">Create Account</h4>
-            <p className="text-xs t-text-muted mt-0.5">
-              Add a new user to the system
-            </p>
-          </div>
-          <button
-            onClick={onClose}
-            className="w-7 h-7 flex items-center justify-center rounded-lg t-card t-icon-btn t-text-muted transition-all cursor-pointer border-none bg-transparent"
-          >
-            <i className="fa-solid fa-xmark text-sm" />
-          </button>
-        </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5">
-          <Field 
-            id="name" 
-            label="Full Name" 
-            placeholder="Enter full name"
-            value={form.name}
-            onChange={update}
-            disabled={loading}
-          />
-          <div className="grid grid-cols-2 gap-3">
-            <Field 
-              id="username" 
-              label="Username" 
-              placeholder="username"
-              value={form.username}
-              onChange={update}
-              disabled={loading}
-            />
-            <Field 
-              id="phoneNumber" 
-              label="Phone" 
-              placeholder="01XXXXXXXXX"
-              value={form.phoneNumber}
-              onChange={update}
-              disabled={loading}
-            />
-          </div>
-          <Field
-            id="email"
-            label="Email"
-            type="email"
-            placeholder="user@edugate.com"
-            value={form.email}
-            onChange={update}
-            disabled={loading}
-          />
-          <Field
-            id="password"
-            label="Password"
-            type="password"
-            placeholder="Min 6 characters"
-            value={form.password}
-            onChange={update}
-            disabled={loading}
-          />
-
-          <div>
-            <label className="block text-xs font-semibold t-text-muted mb-1.5">
-              Role
-            </label>
-            <div className="flex gap-2">
-              {["Admin", "Doctor", "Student"].map((r) => (
-                <label
-                  key={r}
-                  className={`flex-1 flex items-center justify-center py-2 rounded-xl border text-xs font-semibold cursor-pointer transition-all ${form.role === r ? "bg-blue-500 border-blue-500 text-white" : "t-muted t-border t-text-muted hover:border-blue-300 hover:text-blue-500"}`}
-                >
-                  <input
-                    type="radio"
-                    name="role"
-                    value={r}
-                    checked={form.role === r}
-                    onChange={(e) =>
-                      setForm((p) => ({ ...p, role: e.target.value }))
-                    }
-                    className="hidden"
-                  />
-                  {r}
-                </label>
-              ))}
-            </div>
-          </div>
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full py-3 bg-blue-500 hover:bg-blue-600 text-white rounded-xl font-semibold mt-1 transition-all active:scale-[0.98] disabled:opacity-50 text-sm cursor-pointer border-none flex items-center justify-center gap-2"
-          >
-            {loading ? (
-              <div className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-            ) : (
-              <i className="fa-solid fa-user-plus text-xs" />
-            )}
-            {loading ? "Creating..." : "Create Account"}
-          </button>
-        </form>
+    <DialogShell
+      id="dlg-new-account"
+      kicker="Accounts"
+      title="New account"
+      subtitle="Add a new user to the system"
+      onClose={onClose}
+      busy={loading}
+      as="form"
+      onSubmit={handleSubmit}
+      footer={
+        <>
+          <PillButton variant="quiet" onClick={onClose} disabled={loading}>
+            Cancel
+          </PillButton>
+          <PillButton variant="solid" type="submit" disabled={loading}>
+            {loading ? <Spinner /> : <i className="fa-solid fa-user-plus text-xs" aria-hidden="true" />}
+            {loading ? "Creating…" : "Create account"}
+          </PillButton>
+        </>
+      }
+    >
+      <Field
+        id="name"
+        label="Full name"
+        placeholder="Enter full name"
+        value={form.name}
+        onChange={update}
+        disabled={loading}
+        error={errors.name}
+      />
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-[18px]">
+        <Field
+          id="username"
+          label="Username"
+          placeholder="username"
+          value={form.username}
+          onChange={update}
+          disabled={loading}
+          error={errors.username}
+        />
+        <Field
+          id="phoneNumber"
+          label="Phone"
+          placeholder="01XXXXXXXXX"
+          value={form.phoneNumber}
+          onChange={update}
+          disabled={loading}
+          error={errors.phoneNumber}
+        />
       </div>
-    </div>
+      <Field
+        id="email"
+        label="Email"
+        type="email"
+        placeholder="user@edugate.com"
+        value={form.email}
+        onChange={update}
+        disabled={loading}
+        error={errors.email}
+      />
+      <Field
+        id="password"
+        label="Password"
+        type="password"
+        placeholder="Min 6 characters"
+        value={form.password}
+        onChange={update}
+        disabled={loading}
+        error={errors.password}
+      />
+      <fieldset className="border-0 p-0 m-0">
+        <legend className="text-xs font-semibold text-ed-muted mb-2">Role</legend>
+        <PillChoice
+          options={ROLES}
+          value={form.role}
+          onChange={(role) => {
+            setForm((p) => ({ ...p, role }));
+            setErrors((p) => (p.role ? { ...p, role: undefined } : p));
+          }}
+          disabled={loading}
+        />
+        <FieldError id="role-error">{errors.role}</FieldError>
+      </fieldset>
+    </DialogShell>
   );
 };

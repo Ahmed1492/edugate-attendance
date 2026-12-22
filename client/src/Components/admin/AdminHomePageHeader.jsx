@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import EduGateLogo from "../../images/EduGateLogo.png";
+import EduGateLogo from "../EduGateLogo";
 import authService from "../../services/authService";
 
 const NAV_ITEMS = [
@@ -108,11 +108,7 @@ export const AdminHomePageHeader = ({ decodedToken }) => {
         </div>
 
         <div className="flex items-center gap-8">
-          <img
-            src={EduGateLogo}
-            alt="EduGate"
-            className="h-10 opacity-80 hover:opacity-100 transition-opacity"
-          />
+          <EduGateLogo className="h-10 w-10 text-white" />
           <button
             className="group flex items-center gap-3 px-6 py-2.5 bg-red-500/10 border border-red-500/20 text-red-400 rounded-lg t-card text-xs font-bold hover:bg-red-500 hover:text-white transition-all shadow-lg shadow-red-950/20 active:scale-95"
             onClick={handleLogOut}

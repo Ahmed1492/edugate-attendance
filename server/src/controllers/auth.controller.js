@@ -1,6 +1,7 @@
 import jwt from 'jsonwebtoken';
 import AdminProfAccount from '../../db/models/AdminProfAccount.model.js';
 import StudentAccount from '../../db/models/StudentAccount.model.js';
+import Professor from '../../db/models/Professor.model.js';
 
 // Generate JWT token
 const generateToken = (user) => {
@@ -58,6 +59,17 @@ export const login = async (req, res) => {
           success: false,
           message: 'Invalid credentials'
         });
+      }
+
+      // An inactive professor may not sign in (Admin → Professor status)
+      if (user.role === 'Doctor') {
+        const professor = await Professor.findOne({ accountId: user._id }).select('isActive');
+        if (professor && professor.isActive === false) {
+          return res.status(403).json({
+            success: false,
+            message: 'Your professor account is inactive. Please contact the administrator.'
+          });
+        }
       }
 
       const token = generateToken(user);

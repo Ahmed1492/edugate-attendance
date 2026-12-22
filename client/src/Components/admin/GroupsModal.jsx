@@ -1,12 +1,14 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { groupAPI } from "../../services/api";
 import Swal from "sweetalert2";
+import { PillButton } from "./editorial/AdminLayout";
+import { DialogShell, Spinner } from "./editorial/Dialog";
 
 export const GroupsModal = ({ onClose }) => {
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  const fetchGroups = async () => {
+  const fetchGroups = useCallback(async () => {
     try {
       setLoading(true);
       const res = await groupAPI.getAll();
@@ -20,7 +22,7 @@ export const GroupsModal = ({ onClose }) => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   const handleDelete = async (group) => {
     const result = await Swal.fire({
@@ -53,7 +55,7 @@ export const GroupsModal = ({ onClose }) => {
 
   useEffect(() => {
     fetchGroups();
-  }, []);
+  }, [fetchGroups]);
 
   const byCourse = groups.reduce((acc, g) => {
     const key = g.courseCode || "Unassigned";
@@ -68,85 +70,70 @@ export const GroupsModal = ({ onClose }) => {
   }, {});
 
   return (
-    <div className="fixed inset-0 z-[9999] bg-black/40 backdrop-blur-sm flex justify-center items-center">
-      <div className="w-[34rem] max-w-[95vw] max-h-[85vh]  rounded-lg t-card shadow-2xl p-6 overflow-y-auto flex flex-col">
-        <div className="flex justify-between items-center mb-6 t-divider pb-4">
-          <h4 className="text-lg font-bold ">Manage Groups</h4>
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-xl t-icon-btn transition-all cursor-pointer border-none bg-transparent t-text-muted"
-          >
-            <i className="fa-solid fa-xmark text-lg"></i>
-          </button>
+    <DialogShell
+      id="dlg-manage-groups"
+      kicker="Courses"
+      title="Manage groups"
+      subtitle={loading ? "Groups by course" : `Groups by course · ${groups.length} total`}
+      onClose={onClose}
+      footer={
+        <PillButton variant="quiet" onClick={onClose}>
+          Close
+        </PillButton>
+      }
+    >
+      {loading ? (
+        <div className="flex items-center justify-center gap-2.5 py-[48px] text-sm text-ed-muted" role="status">
+          <Spinner />
+          Loading groups…
         </div>
-
-        <div className="flex flex-col gap-4">
-          <p className="text-sm t-text-muted font-medium">
-            Groups by course{" "}
-            <span className="t-text-muted">({groups.length} total)</span>
-          </p>
-
-          {loading ? (
-            <div className="flex flex-col items-center justify-center py-16 gap-3 t-text-muted">
-              <div className="w-8 h-8 border-2 t-border border-t-blue-500 rounded-full animate-spin"></div>
-              <p className="text-sm">Loading groups...</p>
-            </div>
-          ) : groups.length === 0 ? (
-            <div className="text-center py-16 px-8 t-muted rounded-lg t-card border border-dashed t-border t-text-muted">
-              <i className="fa-solid fa-users-slash text-3xl mb-3 block"></i>
-              <p className="text-sm">
-                No groups available. Create courses with groups first.
-              </p>
-            </div>
-          ) : (
-            Object.values(byCourse).map((course) => (
-              <div
-                key={course.courseCode}
-                className=" rounded-lg t-card shadow-sm p-5"
-              >
-                <div className="flex items-center gap-3 mb-4 pb-3 t-divider">
-                  <div className="w-8 h-8 flex items-center justify-center bg-blue-50 rounded-lg t-card text-blue-500">
-                    <i className="fa-solid fa-book text-sm"></i>
-                  </div>
-                  <div className="flex flex-col flex-1">
-                    <span className="text-sm font-semibold ">
-                      {course.courseName}
-                    </span>
-                    <span className="text-xs t-text-muted">
-                      {course.courseCode}
-                    </span>
-                  </div>
-                  <span className="text-xs font-medium px-2.5 py-1 t-muted rounded-full t-text-muted">
-                    {course.groups.length} groups
-                  </span>
-                </div>
-                <div className="flex flex-col gap-2">
-                  {course.groups.map((g) => (
-                    <div
-                      key={g._id}
-                      className="flex justify-between items-center px-4 py-3 t-muted rounded-xl t-border hover:border-slate-200 transition-all"
-                    >
-                      <div className="flex items-center gap-2.5">
-                        <i className="fa-solid fa-users text-blue-400 text-sm"></i>
-                        <span className="text-sm font-medium ">
-                          {g.groupName}
-                        </span>
-                      </div>
-                      <button
-                        className="w-8 h-8 flex items-center justify-center t-text-muted hover:text-red-500 hover:bg-red-50 rounded-lg t-card transition-all border-none bg-transparent cursor-pointer"
-                        onClick={() => handleDelete(g)}
-                        title="Delete group"
-                      >
-                        <i className="fa-solid fa-trash text-sm"></i>
-                      </button>
-                    </div>
-                  ))}
-                </div>
+      ) : groups.length === 0 ? (
+        <p className="m-0 py-[32px] text-center text-sm italic text-ed-muted">
+          No groups available. Create courses with groups first.
+        </p>
+      ) : (
+        <div className="max-h-[55vh] overflow-y-auto ed-scroll border-t border-ed-line">
+          {Object.values(byCourse).map((course) => (
+            <section
+              key={course.courseCode}
+              aria-labelledby={`grp-${course.courseCode}`}
+              className="py-[14px] border-b border-ed-line"
+            >
+              <div className="flex items-baseline gap-[12px] mb-2.5">
+                <span className="text-xs font-bold tracking-[0.04em] text-ed-ink">{course.courseCode}</span>
+                <h3
+                  id={`grp-${course.courseCode}`}
+                  className="m-0 flex-1 min-w-0 truncate font-display text-base font-medium text-ed-ink"
+                >
+                  {course.courseName}
+                </h3>
+                <span className="text-xs text-ed-muted flex-none">
+                  {course.groups.length} {course.groups.length === 1 ? "group" : "groups"}
+                </span>
               </div>
-            ))
-          )}
+              <ul className="list-none m-0 p-0 flex flex-wrap gap-2">
+                {course.groups.map((g) => (
+                  <li
+                    key={g._id}
+                    className="h-[38px] pl-[16px] pr-1 rounded-full border border-ed-line inline-flex items-center gap-2 text-[13px] font-semibold text-ed-ink"
+                  >
+                    {g.groupName}
+                    <button
+                      type="button"
+                      onClick={() => handleDelete(g)}
+                      title="Delete group"
+                      aria-label={`Delete group ${g.groupName}`}
+                      className="w-[30px] h-[30px] rounded-full border-0 bg-transparent text-ed-muted flex items-center justify-center cursor-pointer transition-colors hover:bg-ed-danger-soft hover:text-ed-danger"
+                    >
+                      <i className="fa-solid fa-xmark text-xs" aria-hidden="true" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
-      </div>
-    </div>
+      )}
+    </DialogShell>
   );
 };

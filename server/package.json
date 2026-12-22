@@ -13,9 +13,14 @@
     "seed-students": "node scripts/seedStudents.js",
     "add-students": "node scripts/addStudents.js",
     "seed-professors": "node scripts/seedProfessors.js",
-    "add-professors": "node scripts/addProfessors.js"
+    "add-professors": "node scripts/addProfessors.js",
+    "seed-demo": "node scripts/seedDemo.js"
   },
-  "keywords": ["edugate", "education", "attendance"],
+  "keywords": [
+    "edugate",
+    "education",
+    "attendance"
+  ],
   "author": "",
   "license": "ISC",
   "dependencies": {

@@ -1,7 +1,31 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { professorAPI } from "../../services/api";
 import Swal from "sweetalert2";
-import InstructionNote from "../shared/InstructionNote";
+import { showToast } from "../../utils/toast";
+import { PageMasthead, Figures, Kicker } from "./editorial/AdminLayout";
+
+const PAGE_SIZE = 10;
+const GRID = "grid grid-cols-[minmax(220px,1.4fr)_1.4fr_1.6fr_130px_170px] gap-4 items-center px-[22px]";
+
+const SORTS = [
+  { key: "name", label: "Name" },
+  { key: "date", label: "Date joined" },
+];
+
+const formatDate = (value) => {
+  if (!value) return "—";
+  const d = new Date(value);
+  if (Number.isNaN(d.getTime())) return "—";
+  return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+};
+
+const courseLine = (courses) => {
+  if (!Array.isArray(courses) || courses.length === 0) return "No courses yet";
+  return courses
+    .map((c) => [c.code || c.coursename, c.group].filter(Boolean).join(" · "))
+    .filter(Boolean)
+    .join(", ") || "No courses yet";
+};
 
 export const AdminProfessorStatus = () => {
   const [professors, setProfessors] = useState([]);
@@ -9,10 +33,15 @@ export const AdminProfessorStatus = () => {
   const [search, setSearch] = useState("");
   const [sortKey, setSortKey] = useState("name");
   const [sortDir, setSortDir] = useState("asc");
+  const [page, setPage] = useState(1);
+  const [pending, setPending] = useState({}); // id -> true while its request is in flight
 
   const toggleSort = (key) => {
-    if (sortKey === key) setSortDir(d => d === "asc" ? "desc" : "asc");
-    else { setSortKey(key); setSortDir("asc"); }
+    if (sortKey === key) setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
   };
 
   const fetchProfessors = async () => {
@@ -28,25 +57,26 @@ export const AdminProfessorStatus = () => {
   };
 
   const toggleStatus = async (prof) => {
+    if (pending[prof._id]) return;
     const newStatus = !prof.isActive;
+    const setActive = (value) =>
+      setProfessors((prev) => prev.map((p) => (p._id === prof._id ? { ...p, isActive: value } : p)));
+
+    // Optimistic: flip immediately, roll back if the request fails
+    setActive(newStatus);
+    setPending((prev) => ({ ...prev, [prof._id]: true }));
     try {
       await professorAPI.updateStatus(prof._id, newStatus);
-      setProfessors((prev) =>
-        prev.map((p) =>
-          p._id === prof._id ? { ...p, isActive: newStatus } : p,
-        ),
-      );
-      Swal.mixin({
-        toast: true,
-        position: "top-end",
-        showConfirmButton: false,
-        timer: 2000,
-      }).fire({
-        icon: "success",
-        title: `Professor marked ${newStatus ? "Active" : "Inactive"}`,
-      });
+      showToast(`Professor marked ${newStatus ? "Active" : "Inactive"}`, newStatus ? "success" : "info");
     } catch (e) {
+      setActive(!newStatus);
       Swal.fire({ icon: "error", title: "Error", text: e.message });
+    } finally {
+      setPending((prev) => {
+        const next = { ...prev };
+        delete next[prof._id];
+        return next;
+      });
     }
   };
 
@@ -54,165 +84,263 @@ export const AdminProfessorStatus = () => {
     fetchProfessors();
   }, []);
 
-  const filtered = professors
-    .filter((p) => {
-      const q = search.toLowerCase();
-      return (!q || p.name?.toLowerCase().includes(q) || p.accountId?.email?.toLowerCase().includes(q));
-    })
-    .sort((a, b) => {
-      const valA = sortKey === "name" ? (a.name?.toLowerCase() || "") : new Date(a.createdAt || 0);
-      const valB = sortKey === "name" ? (b.name?.toLowerCase() || "") : new Date(b.createdAt || 0);
-      if (valA < valB) return sortDir === "asc" ? -1 : 1;
-      if (valA > valB) return sortDir === "asc" ? 1 : -1;
-      return 0;
-    });
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return professors
+      .filter((p) => !q || p.name?.toLowerCase().includes(q) || p.accountId?.email?.toLowerCase().includes(q))
+      .sort((a, b) => {
+        const valA = sortKey === "name" ? a.name?.toLowerCase() || "" : new Date(a.createdAt || 0).getTime();
+        const valB = sortKey === "name" ? b.name?.toLowerCase() || "" : new Date(b.createdAt || 0).getTime();
+        if (valA < valB) return sortDir === "asc" ? -1 : 1;
+        if (valA > valB) return sortDir === "asc" ? 1 : -1;
+        return 0;
+      });
+  }, [professors, search, sortKey, sortDir]);
+
+  // Back to the first page whenever the search or sort changes
+  useEffect(() => setPage(1), [search, sortKey, sortDir]);
+
+  const pageCount = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const current = Math.min(page, pageCount);
+  const start = (current - 1) * PAGE_SIZE;
+  const pageRows = filtered.slice(start, start + PAGE_SIZE);
 
   const active = professors.filter((p) => p.isActive).length;
   const inactive = professors.length - active;
 
   if (loading)
     return (
-      <div className="min-h-screen t-page flex items-center justify-center">
-        <div className="w-10 h-10 border-[3px] border-blue-200 border-t-blue-500 rounded-full animate-spin" />
+      <div className="py-32 flex items-center justify-center" role="status">
+        <span className="sr-only">Loading professors…</span>
+        <div className="w-10 h-10 border-[3px] border-ed-line border-t-ed-accent rounded-full animate-spin" />
       </div>
     );
 
   return (
-    <div className="min-h-screen t-page flex flex-col">
-      <div className="t-header px-8 py-5 pt-20 bg-gray-800 text-white">
-        <div className="max-w-[1400px] mx-auto flex flex-col lg:flex-row lg:items-center justify-between gap-6 lg:mt-[4rem]">
-          <div>
-            <p className="text-xs font-semibold text-emerald-500 uppercase tracking-widest mb-1">
-              Admin Panel
-            </p>
-            <h1 className="text-2xl font-bold ">Professor Status</h1>
-          </div>
-          <div className="flex items-center gap-3">
-            <div className="px-4 py-2 rounded-xl flex items-center gap-2 bg-emerald-500/10 border border-emerald-500/20">
-              <span className="text-xs font-medium text-emerald-300">
-                Active
-              </span>
-              <span className="text-sm font-bold text-emerald-400">
-                {active}
-              </span>
-            </div>
-            <div className="px-4 py-2 rounded-xl flex items-center gap-2 bg-gray-500/10 border border-gray-500/20">
-              <span className="text-xs font-medium text-gray-400">
-                Inactive
-              </span>
-              <span className="text-sm font-bold text-gray-400">
-                {inactive}
-              </span>
-            </div>
-          </div>
+    <div className="flex flex-col pb-14">
+      <PageMasthead
+        kicker="Admin panel · Faculty"
+        title={
+          <>
+            Professor <span className="italic">status</span>
+          </>
+        }
+      >
+        <p className="mt-2.5 mb-0 text-[15px] text-ed-muted max-w-[40rem]">
+          Active professors can sign in and manage their courses. Switch a professor to Inactive to pause access
+          without deleting anything.
+        </p>
+      </PageMasthead>
+
+      <Figures
+        items={[
+          { value: professors.length, label: "Professors", sub: "On the faculty roll" },
+          { value: active, label: "Active", sub: "Can sign in and teach" },
+          { value: inactive, label: "Inactive", sub: "Access paused" },
+          { value: filtered.length, label: "Showing", sub: search ? "Matching your search" : "All professors" },
+        ]}
+      />
+
+      {/* Toolbar: search + sort */}
+      <div className="flex flex-wrap items-end justify-between gap-4 mb-3">
+        <label className="flex items-center gap-2 h-10 border-b-[1.5px] border-ed-ink text-ed-muted w-full sm:w-auto">
+          <i className="fa-solid fa-magnifying-glass text-sm" aria-hidden="true" />
+          <span className="sr-only">Search professors</span>
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            type="text"
+            placeholder="Search by name or email…"
+            className="w-full sm:w-[280px] bg-transparent border-0 outline-none text-sm text-ed-ink placeholder:text-ed-muted"
+          />
+        </label>
+        <div role="group" aria-label="Sort" className="flex flex-wrap items-center gap-1.5">
+          <Kicker className="mr-1.5">Sort</Kicker>
+          {SORTS.map(({ key, label }) => {
+            const on = sortKey === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={on}
+                onClick={() => toggleSort(key)}
+                aria-label={
+                  on ? `Sort by ${label}, ${sortDir === "asc" ? "ascending" : "descending"}` : `Sort by ${label}`
+                }
+                className={`h-[38px] px-4 rounded-full text-[13px] font-semibold cursor-pointer transition-colors border ${
+                  on
+                    ? "bg-ed-ink text-ed-bg border-ed-ink"
+                    : "bg-transparent text-ed-ink border-ed-line hover:border-ed-ink"
+                }`}
+              >
+                {label}
+                {on && <span aria-hidden="true">{sortDir === "asc" ? " ↑" : " ↓"}</span>}
+              </button>
+            );
+          })}
         </div>
       </div>
 
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col">
-        <InstructionNote
-          title="Professor Status Management"
-          instructions={[
-            "View all professors and their active/inactive status below",
-            "Use the search bar to filter by name or email",
-            "Click the status toggle to activate or deactivate professors",
-            "Active professors can access the system and manage courses"
-          ]}
-          icon="fas fa-toggle-on"
-        />
-      </div>
-
-      <div className="max-w-[1400px] mx-auto w-full px-8 py-4 flex flex-col flex-1">
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-          <p className="text-sm t-text-muted">{filtered.length} professors</p>
-          <div className="flex items-center gap-2">
-            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "#f7f9fc", border: "1px solid #dde3ed" }}>
-              {[{ key: "name", label: "Name", icon: "fa-arrow-down-a-z" }, { key: "date", label: "Date", icon: "fa-calendar" }].map(({ key, label, icon }) => (
-                <button key={key} onClick={() => toggleSort(key)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer border-none"
-                  style={{ background: sortKey === key ? "#ffffff" : "transparent", color: sortKey === key ? "#0f172a" : "#8a99b0", boxShadow: sortKey === key ? "0 1px 3px rgba(15,23,42,0.08)" : "none" }}>
-                  <i className={`fa-solid ${icon} text-[10px]`} />
-                  {label}
-                  {sortKey === key && <i className={`fa-solid fa-arrow-${sortDir === "asc" ? "up" : "down"} text-[9px]`} style={{ color: "#2563eb" }} />}
-                </button>
-              ))}
-            </div>
-            <div className="relative">
-              <i className="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 t-text-muted text-sm pointer-events-none" />
-              <input onChange={(e) => setSearch(e.target.value)} type="text" placeholder="Search by name or email..."
-                className="w-full md:w-72 pl-10 pr-4 py-2.5 t-input rounded-xl text-sm outline-none focus:border-blue-400 transition-all placeholder:t-text-muted" />
-            </div>
+      {/* Ledger */}
+      <div className="bg-ed-paper border border-ed-line rounded-md overflow-x-auto">
+        {filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-24 gap-3 text-ed-muted">
+            <i className="fa-solid fa-user-slash text-4xl" aria-hidden="true" />
+            <p className="m-0 text-sm font-medium">No professors found</p>
           </div>
-        </div>
-
-        <div className=" rounded-lg t-card overflow-hidden">
-          {filtered.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-24 gap-3 t-text-muted">
-              <i className="fa-solid fa-user-slash text-4xl" />
-              <p className="text-sm font-medium">No professors found</p>
+        ) : (
+          <div role="table" aria-label="Professors" className="min-w-[900px]">
+            <div role="rowgroup">
+              <div
+                role="row"
+                className={`${GRID} py-3.5 border-b-[1.5px] border-ed-ink text-[11px] font-semibold uppercase tracking-[0.12em] text-ed-muted`}
+              >
+                <div role="columnheader">Professor</div>
+                <div role="columnheader">Email</div>
+                <div role="columnheader">Assigned courses</div>
+                <div role="columnheader">Joined</div>
+                <div role="columnheader" className="text-right">
+                  Status
+                </div>
+              </div>
             </div>
-          ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full border-collapse">
-                <thead>
-                  <tr className="t-table-head bg-gray-800 text-gray-300">
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
-                      Name
-                    </th>
-                    <th className="px-6 py-4 text-left text-xs font-semibold text-gray-300 uppercase tracking-wider">
-                      Email
-                    </th>
-                    <th className="px-6 py-4 text-center text-xs font-semibold text-gray-300 uppercase tracking-wider">
-                      Status
-                    </th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {filtered.map((prof, i) => (
-                    <tr key={prof._id || i} className="t-table-row">
-                      <td className="px-6 py-4">
-                        <div className="flex items-center gap-3">
-                          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-400 to-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
-                            {prof.name?.[0]?.toUpperCase()}
-                          </div>
-                          <span className="font-semibold  text-sm">
-                            {prof.name}
-                          </span>
-                        </div>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="text-sm ">
-                          {prof.accountId?.email || "—"}
+            <div role="rowgroup">
+              {pageRows.map((prof, i) => {
+                const on = !!prof.isActive;
+                const busy = !!pending[prof._id];
+                return (
+                  <div
+                    role="row"
+                    key={prof._id || i}
+                    className={`${GRID} py-3 border-b border-ed-soft last:border-b-0`}
+                  >
+                    <div role="cell" className="flex items-center gap-3 min-w-0">
+                      <span
+                        className="w-9 h-9 rounded-full bg-ed-soft border border-ed-line font-display text-base text-ed-ink flex items-center justify-center flex-none"
+                        aria-hidden="true"
+                      >
+                        {prof.name?.replace(/^Dr\.?\s+/i, "")?.[0]?.toUpperCase() || "?"}
+                      </span>
+                      <span
+                        className={`font-display text-lg font-medium truncate ${on ? "text-ed-ink" : "text-ed-muted"}`}
+                      >
+                        {prof.name}
+                      </span>
+                    </div>
+                    <div role="cell" className="text-sm text-ed-muted truncate">
+                      {prof.accountId?.email || "—"}
+                    </div>
+                    <div role="cell" className="text-[13px] text-ed-muted">
+                      {courseLine(prof.courses)}
+                    </div>
+                    <div role="cell" className="text-[13px] text-ed-muted">
+                      {formatDate(prof.createdAt)}
+                    </div>
+                    <div role="cell" className="flex justify-end">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={on}
+                        aria-label={`${prof.name || "Professor"} status, ${on ? "active" : "inactive"}`}
+                        aria-busy={busy}
+                        disabled={busy}
+                        onClick={() => toggleStatus(prof)}
+                        className="flex items-center gap-2.5 h-[38px] pl-3.5 pr-1.5 rounded-full border border-ed-line bg-ed-paper cursor-pointer transition-all hover:border-ed-ink disabled:cursor-wait disabled:opacity-60 disabled:hover:border-ed-line"
+                      >
+                        <span
+                          className={`w-[58px] text-left text-[13px] font-semibold ${on ? "text-ed-success" : "text-ed-muted"}`}
+                        >
+                          {on ? "Active" : "Inactive"}
                         </span>
-                      </td>
-                      <td className="px-6 py-4">
-                        <div className="flex justify-center">
-                          <button
-                            onClick={() => toggleStatus(prof)}
-                            className={`relative w-36 h-9 rounded-full p-1 flex transition-all duration-300 border cursor-pointer ${prof.isActive ? "bg-emerald-50 border-emerald-200" : "t-muted t-border"}`}
-                          >
-                            <div
-                              className={`absolute top-1 bottom-1 w-[calc(50%-4px)] rounded-full transition-all duration-300 ${prof.isActive ? "left-1 bg-emerald-500" : "left-[calc(50%+2px)] bg-slate-400"}`}
-                            />
-                            <span
-                              className={`flex-1 flex items-center justify-center text-xs font-semibold z-10 transition-colors ${prof.isActive ? "text-emerald-700" : "t-text-muted"}`}
-                            >
-                              Active
-                            </span>
-                            <span
-                              className={`flex-1 flex items-center justify-center text-xs font-semibold z-10 transition-colors ${!prof.isActive ? "" : "t-text-muted"}`}
-                            >
-                              Inactive
-                            </span>
-                          </button>
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                        <span
+                          className={`relative w-[46px] h-[26px] rounded-full transition-colors ${on ? "bg-ed-success" : "bg-ed-line"}`}
+                          aria-hidden="true"
+                        >
+                          <span
+                            className={`absolute top-[3px] w-5 h-5 rounded-full bg-ed-paper transition-all ${on ? "left-[23px]" : "left-[3px]"}`}
+                          />
+                        </span>
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
             </div>
-          )}
-        </div>
+          </div>
+        )}
       </div>
+
+      {filtered.length > PAGE_SIZE && (
+        <Pagination
+          page={current}
+          pageCount={pageCount}
+          from={start + 1}
+          to={start + pageRows.length}
+          total={filtered.length}
+          onChange={setPage}
+        />
+      )}
     </div>
   );
 };
+
+// ── Pagination ─────────────────────────────────────────────────────────────
+const pageList = (page, count) => {
+  if (count <= 7) return Array.from({ length: count }, (_, i) => i + 1);
+  const set = new Set([1, count, page - 1, page, page + 1]);
+  const pages = [...set].filter((p) => p >= 1 && p <= count).sort((a, b) => a - b);
+  const out = [];
+  pages.forEach((p, k) => {
+    if (k > 0 && p - pages[k - 1] > 1) out.push(`gap-${p}`);
+    out.push(p);
+  });
+  return out;
+};
+
+const Pagination = ({ page, pageCount, from, to, total, onChange }) => (
+  <nav aria-label="Pages" className="flex flex-wrap items-center justify-between gap-4 pt-6">
+    <p className="m-0 text-[13px] text-ed-muted">
+      Showing <span className="font-semibold text-ed-ink">{from}–{to}</span> of {total} professors
+    </p>
+    <div className="flex flex-wrap items-center gap-1.5">
+      <button
+        type="button"
+        onClick={() => onChange(page - 1)}
+        disabled={page === 1}
+        className="h-10 px-4 rounded-full border border-ed-line bg-ed-paper text-[13px] font-semibold text-ed-ink cursor-pointer hover:border-ed-ink transition-all disabled:opacity-40 disabled:cursor-default disabled:hover:border-ed-line"
+      >
+        ← Previous
+      </button>
+      {pageList(page, pageCount).map((p) =>
+        typeof p === "string" ? (
+          <span key={p} className="w-6 text-center text-ed-faint" aria-hidden="true">
+            …
+          </span>
+        ) : (
+          <button
+            key={p}
+            type="button"
+            onClick={() => onChange(p)}
+            aria-current={p === page ? "page" : undefined}
+            aria-label={`Page ${p}`}
+            className={`w-10 h-10 rounded-full font-display text-base cursor-pointer transition-all border ${
+              p === page
+                ? "bg-ed-ink text-ed-bg border-ed-ink"
+                : "bg-transparent text-ed-ink border-transparent hover:border-ed-line"
+            }`}
+          >
+            {p}
+          </button>
+        ),
+      )}
+      <button
+        type="button"
+        onClick={() => onChange(page + 1)}
+        disabled={page === pageCount}
+        className="h-10 px-4 rounded-full border border-ed-line bg-ed-paper text-[13px] font-semibold text-ed-ink cursor-pointer hover:border-ed-ink transition-all disabled:opacity-40 disabled:cursor-default disabled:hover:border-ed-line"
+      >
+        Next →
+      </button>
+    </div>
+  </nav>
+);

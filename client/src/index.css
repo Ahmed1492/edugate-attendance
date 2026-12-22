@@ -474,3 +474,293 @@ input:-webkit-autofill:focus {
 /* Drag-scroll courses row — hide scrollbar completely */
 .courses-drag::-webkit-scrollbar { display: none; }
 .courses-drag { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   Editorial admin theme (warm paper + serif)
+   Applied only on admin pages: AdminLayout puts `editorial` on <body> while an
+   /admin route is open, so pages, modals and SweetAlert popups all get it.
+   Professor and other pages never carry the class and keep their own theme.
+   ══════════════════════════════════════════════════════════════════════════ */
+.editorial {
+  --ed-bg: #f7f3ec;
+  --ed-paper: #fffdf8;
+  --ed-soft: #efe9de;
+  --ed-ink: #1c1917;
+  --ed-muted: #57534e;
+  --ed-faint: #a8a29e;
+  --ed-line: #d6cfc2;
+  --ed-accent: #c2410c;
+  --ed-accent-ink: #ffffff;
+  --ed-accent-soft: #f6e3d6;
+  --ed-danger: #9a3412;
+  --ed-danger-soft: #fbe4dc;
+  --ed-success: #166534;
+  --ed-success-soft: #e1efe2;
+  --ed-warn: #92400e;
+  --ed-warn-soft: #f8ead0;
+  --ed-overlay: rgba(28, 25, 23, 0.45);
+  --ed-shadow: 0 24px 60px rgba(28, 25, 23, 0.18);
+}
+.dark .editorial {
+  --ed-bg: #1a1714;
+  --ed-paper: #23201c;
+  --ed-soft: #2c2823;
+  --ed-ink: #f2ece2;
+  --ed-muted: #bdb4a7;
+  --ed-faint: #7d756b;
+  --ed-line: #3a342d;
+  --ed-accent: #f08a55;
+  --ed-accent-ink: #1a1714;
+  --ed-accent-soft: #3b2a20;
+  --ed-danger: #f4a37c;
+  --ed-danger-soft: #3d2620;
+  --ed-success: #86d39b;
+  --ed-success-soft: #1f2d22;
+  --ed-warn: #f2c46b;
+  --ed-warn-soft: #3a2f1b;
+  --ed-overlay: rgba(0, 0, 0, 0.6);
+  --ed-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+}
+
+/* Professor variant: same type and structure, cooler paper and a teal accent,
+   so the professor area reads as its own place. Use `editorial prof-theme`. */
+.editorial.prof-theme {
+  --ed-bg: #f5f4ef;
+  --ed-paper: #ffffff;
+  --ed-soft: #ecebe4;
+  --ed-line: #d4d2c8;
+  --ed-accent: #0f766e;
+  --ed-accent-ink: #ffffff;
+  --ed-accent-soft: #ddefec;
+}
+.dark .editorial.prof-theme {
+  --ed-bg: #161a19;
+  --ed-paper: #1e2322;
+  --ed-soft: #272d2c;
+  --ed-line: #36403e;
+  --ed-accent: #5eead4;
+  --ed-accent-ink: #0f1514;
+  --ed-accent-soft: #1d3633;
+}
+
+/* The shared t-* theme classes read these variables, so remapping them here
+   restyles every admin card, input, table and modal at once. */
+.editorial {
+  --bg-page: var(--ed-bg);
+  --bg-card: var(--ed-paper);
+  --bg-card-hover: var(--ed-soft);
+  --bg-input: var(--ed-paper);
+  --bg-muted: var(--ed-soft);
+  --border: var(--ed-line);
+  --border-hover: var(--ed-faint);
+  --text-primary: var(--ed-ink);
+  --text-secondary: var(--ed-muted);
+  --text-muted: var(--ed-muted);
+  --nav-bg: var(--ed-bg);
+  --nav-border: var(--ed-line);
+  --header-bg: var(--ed-bg);
+  --header-border: var(--ed-ink);
+  --table-head-bg: var(--ed-soft);
+  --table-row-hover: var(--ed-soft);
+  --table-border: var(--ed-line);
+  --shadow: none;
+  --shadow-md: var(--ed-shadow);
+  --accent: var(--ed-accent);
+  --accent-hover: var(--ed-accent);
+  background-color: var(--ed-bg);
+  color: var(--ed-ink);
+}
+
+/* Type: serif headings */
+.editorial h1, .editorial h2, .editorial h3, .editorial h4 {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+
+/* Shared components */
+.editorial .t-card { border-radius: 6px; box-shadow: none; }
+.editorial .t-input:focus { box-shadow: 0 0 0 3px var(--ed-accent-soft); }
+.editorial .t-table-head th, .editorial thead th {
+  color: var(--ed-muted);
+  font-family: "Inter", system-ui, sans-serif;
+  letter-spacing: 0.1em;
+}
+
+/* Leftover hard-coded Tailwind colours inside admin pages (and components
+   shared with professor pages, which must not be edited) → editorial palette */
+.editorial .bg-white { background-color: var(--ed-paper); }
+.editorial .bg-gray-50, .editorial .bg-slate-50 { background-color: var(--ed-soft); }
+.editorial .bg-gray-800, .editorial .bg-slate-800, .editorial .bg-gray-900 { background-color: var(--ed-soft); color: var(--ed-ink); }
+.editorial .bg-gray-800 .text-white, .editorial .bg-gray-800.text-white,
+.editorial .bg-gray-800 .text-gray-300, .editorial .bg-gray-800.text-gray-300 { color: var(--ed-ink); }
+.editorial .text-gray-300, .editorial .text-gray-400, .editorial .text-gray-500 { color: var(--ed-muted); }
+.editorial .text-gray-700, .editorial .text-gray-800, .editorial .text-gray-900 { color: var(--ed-ink); }
+.editorial .border-gray-200, .editorial .border-slate-200 { border-color: var(--ed-line); }
+
+.editorial .bg-blue-500, .editorial .bg-blue-600, .editorial .bg-indigo-500, .editorial .bg-indigo-600 { background-color: var(--ed-accent); color: var(--ed-accent-ink); }
+.editorial .hover\:bg-blue-600:hover, .editorial .hover\:bg-blue-500:hover { background-color: var(--ed-accent); filter: brightness(0.92); }
+.editorial .bg-blue-50, .editorial .bg-blue-100, .editorial .bg-indigo-50 { background-color: var(--ed-accent-soft); }
+.editorial .text-blue-400, .editorial .text-blue-500, .editorial .text-blue-600, .editorial .text-blue-700, .editorial .text-blue-800, .editorial .text-indigo-600 { color: var(--ed-accent); }
+.editorial .border-blue-100, .editorial .border-blue-200, .editorial .border-blue-300 { border-color: var(--ed-line); }
+.editorial .border-blue-400, .editorial .border-blue-500, .editorial .focus\:border-blue-400:focus, .editorial .focus\:border-blue-300:focus { border-color: var(--ed-accent); }
+.editorial .hover\:bg-blue-500:hover, .editorial .hover\:bg-blue-600:hover { color: var(--ed-accent-ink); }
+.editorial .hover\:text-blue-500:hover, .editorial .hover\:text-blue-700:hover, .editorial .hover\:text-blue-800:hover { color: var(--ed-accent); }
+.editorial .hover\:border-blue-300:hover, .editorial .hover\:border-blue-500:hover { border-color: var(--ed-accent); }
+.editorial .border-blue-200.border-t-blue-500 { border-color: var(--ed-line); border-top-color: var(--ed-accent); }
+.editorial .border-\[3px\].border-blue-200 { border-color: var(--ed-line); border-top-color: var(--ed-accent); }
+
+/* Gradient avatars and icon tiles → quiet ink-on-soft circles */
+.editorial .bg-gradient-to-br, .editorial .bg-gradient-to-r {
+  background-image: none;
+  background-color: var(--ed-soft);
+  color: var(--ed-ink);
+}
+.editorial .bg-gradient-to-br.text-white, .editorial .bg-gradient-to-br .text-white { color: var(--ed-ink); }
+
+.editorial .bg-red-500, .editorial .bg-red-600 { background-color: var(--ed-danger); color: var(--ed-accent-ink); }
+.editorial .hover\:bg-red-500:hover, .editorial .hover\:bg-red-600:hover { background-color: var(--ed-danger); color: var(--ed-accent-ink); border-color: var(--ed-danger); }
+.editorial .bg-red-50, .editorial .bg-red-100 { background-color: var(--ed-danger-soft); }
+.editorial .hover\:bg-red-50:hover, .editorial .hover\:bg-red-100:hover { background-color: var(--ed-danger-soft); }
+.editorial .text-red-400, .editorial .text-red-500, .editorial .text-red-600 { color: var(--ed-danger); }
+.editorial .border-red-100, .editorial .border-red-200 { border-color: var(--ed-line); }
+
+.editorial .bg-emerald-50, .editorial .bg-green-50 { background-color: var(--ed-success-soft); }
+.editorial .bg-emerald-500, .editorial .bg-green-500 { background-color: var(--ed-success); }
+.editorial .text-emerald-500, .editorial .text-emerald-600, .editorial .text-emerald-700, .editorial .text-emerald-800, .editorial .text-green-600 { color: var(--ed-success); }
+.editorial .border-emerald-200 { border-color: var(--ed-line); }
+.editorial .bg-amber-50 { background-color: var(--ed-warn-soft); }
+.editorial .text-amber-500, .editorial .text-amber-600 { color: var(--ed-warn); }
+.editorial .border-amber-200 { border-color: var(--ed-line); }
+
+/* Modal backdrops */
+.editorial .bg-black\/40, .editorial .bg-slate-900\/40 { background-color: var(--ed-overlay); }
+.editorial .shadow-2xl { box-shadow: var(--ed-shadow); }
+
+/* ── SweetAlert2 popups on admin pages ─────────────────────────────────── */
+.editorial .swal2-container.swal2-backdrop-show { background: var(--ed-overlay); }
+.editorial .swal2-popup {
+  background: var(--ed-paper);
+  color: var(--ed-ink);
+  border: 1px solid var(--ed-line);
+  border-radius: 6px;
+  box-shadow: var(--ed-shadow);
+  font-family: "Inter", system-ui, sans-serif;
+  padding: 2rem 1.75rem 1.75rem;
+}
+.editorial .swal2-title {
+  font-family: "Fraunces", Georgia, serif;
+  font-weight: 500;
+  font-size: 1.75rem;
+  color: var(--ed-ink);
+  letter-spacing: -0.01em;
+}
+.editorial .swal2-html-container { color: var(--ed-muted); font-size: 0.95rem; }
+.editorial .swal2-actions { gap: 0.5rem; }
+.editorial .swal2-styled {
+  border-radius: 999px !important;
+  min-height: 44px;
+  padding: 0 1.4rem !important;
+  font-weight: 600 !important;
+  font-size: 0.875rem !important;
+  box-shadow: none !important;
+}
+.editorial .swal2-styled.swal2-confirm { background: var(--ed-ink) !important; color: var(--ed-bg) !important; border: 1px solid var(--ed-ink) !important; }
+.editorial .swal2-icon-warning .swal2-styled.swal2-confirm,
+.editorial .swal2-icon-error .swal2-styled.swal2-confirm { background: var(--ed-danger) !important; border-color: var(--ed-danger) !important; color: var(--ed-accent-ink) !important; }
+.editorial .swal2-styled.swal2-cancel,
+.editorial .swal2-styled.swal2-deny { background: transparent !important; color: var(--ed-ink) !important; border: 1px solid var(--ed-ink) !important; }
+.editorial .swal2-styled:focus-visible { outline: 2px solid var(--ed-accent); outline-offset: 2px; }
+.editorial .swal2-input, .editorial .swal2-select, .editorial .swal2-textarea {
+  background: var(--ed-paper);
+  color: var(--ed-ink);
+  border: 0;
+  border-bottom: 1.5px solid var(--ed-ink);
+  border-radius: 0;
+  box-shadow: none;
+}
+.editorial .swal2-input:focus, .editorial .swal2-select:focus, .editorial .swal2-textarea:focus { border-color: var(--ed-accent); box-shadow: none; }
+.editorial .swal2-icon.swal2-warning { border-color: var(--ed-accent); color: var(--ed-accent); }
+.editorial .swal2-icon.swal2-question, .editorial .swal2-icon.swal2-info { border-color: var(--ed-muted); color: var(--ed-muted); }
+.editorial .swal2-icon.swal2-error { border-color: var(--ed-danger); }
+.editorial .swal2-icon.swal2-error [class^="swal2-x-mark-line"] { background-color: var(--ed-danger); }
+.editorial .swal2-icon.swal2-success { border-color: var(--ed-success); }
+.editorial .swal2-icon.swal2-success [class^="swal2-success-line"] { background-color: var(--ed-success); }
+.editorial .swal2-icon.swal2-success .swal2-success-ring { border-color: var(--ed-success); opacity: 0.35; }
+.editorial .swal2-icon.swal2-success [class^="swal2-success-circular-line"],
+.editorial .swal2-icon.swal2-success .swal2-success-fix { background-color: var(--ed-paper) !important; }
+.editorial .swal2-timer-progress-bar { background: var(--ed-accent); }
+.editorial .swal2-close { color: var(--ed-muted); }
+
+/* Thin scrollbar that matches the editorial palette */
+.ed-scroll { scrollbar-width: thin; scrollbar-color: var(--ed-line) transparent; }
+.ed-scroll::-webkit-scrollbar { width: 6px; }
+.ed-scroll::-webkit-scrollbar-track { background: transparent; }
+.ed-scroll::-webkit-scrollbar-thumb { background: var(--ed-line); border-radius: 999px; }
+.ed-scroll::-webkit-scrollbar-thumb:hover { background: var(--ed-faint); }
+
+/* InstructionNote (shared with professor pages) → quiet editorial note */
+.editorial .bg-emerald-500\/10.border-emerald-200 {
+  background: var(--ed-paper);
+  border-color: var(--ed-line);
+  border-radius: 6px;
+}
+.editorial .bg-emerald-500\/10.border-emerald-200 h4 { color: var(--ed-ink); font-size: 1.15rem; }
+.editorial .bg-emerald-500\/10.border-emerald-200 i { color: var(--ed-accent); }
+.editorial .bg-emerald-500\/10.border-emerald-200 ul,
+.editorial .bg-emerald-500\/10.border-emerald-200 p { color: var(--ed-muted); }
+.editorial .bg-emerald-500\/10.border-emerald-200 li > span:first-child { color: var(--ed-accent); }
+
+/* ── Toasts (utils/toast.js) ────────────────────────────────────────────────
+   Small corner card, no dimmed page. Selectors are specific enough to beat
+   the global .swal2-popup and .editorial .swal2-* dialog rules above. */
+body.swal2-toast-shown .swal2-container,
+.editorial.swal2-toast-shown .swal2-container.swal2-backdrop-show {
+  background: transparent !important;
+}
+.swal2-popup.swal2-toast.eg-toast {
+  display: flex !important;
+  align-items: center;
+  gap: 0.75rem;
+  width: auto !important;
+  max-width: min(380px, calc(100vw - 2rem));
+  padding: 0.75rem 1rem 0.875rem 0.875rem !important;
+  background: var(--ed-paper, #fffdf8) !important;
+  color: var(--ed-ink, #1c1917) !important;
+  border: 1px solid var(--ed-line, #d6cfc2) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 10px 28px rgba(28, 25, 23, 0.14), 0 2px 6px rgba(28, 25, 23, 0.08) !important;
+  font-family: "Inter", system-ui, sans-serif;
+  overflow: hidden;
+}
+.swal2-popup.swal2-toast.eg-toast .eg-toast__icon {
+  width: 22px !important;
+  height: 22px !important;
+  min-width: 22px;
+  margin: 0 !important;
+  border: 0 !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+}
+.swal2-popup.swal2-toast.eg-toast .eg-toast__icon .swal2-icon-content { display: flex; font-size: 0; }
+.eg-toast--success .eg-toast__icon { color: var(--ed-success, #166534) !important; }
+.eg-toast--error   .eg-toast__icon { color: var(--ed-danger, #9a3412) !important; }
+.eg-toast--warning .eg-toast__icon { color: var(--ed-accent, #c2410c) !important; }
+.eg-toast--info    .eg-toast__icon { color: var(--ed-muted, #57534e) !important; }
+.swal2-popup.swal2-toast.eg-toast .eg-toast__title {
+  margin: 0 !important;
+  padding: 0 !important;
+  font-family: "Inter", system-ui, sans-serif !important;
+  font-size: 0.875rem !important;
+  font-weight: 600 !important;
+  line-height: 1.4;
+  letter-spacing: 0 !important;
+  color: var(--ed-ink, #1c1917) !important;
+  text-align: left;
+}
+.swal2-popup.swal2-toast.eg-toast .swal2-timer-progress-bar-container { border-radius: 0; }
+.swal2-popup.swal2-toast.eg-toast .swal2-timer-progress-bar { height: 2px; background: currentColor; opacity: 0.18; }
+.dark .swal2-popup.swal2-toast.eg-toast {
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3) !important;
+}
