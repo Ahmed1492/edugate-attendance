@@ -12,6 +12,20 @@ import attendanceRoutes from '../src/routes/attendance.routes.js';
 
 const app = express();
 
+// On Vercel every request is rewritten to /api/index.js, so Express would only
+// see that path. vercel.json passes the original path as ?__path=…; restore it
+// here, before any route matching. Locally there is no __path and nothing changes.
+app.use((req, res, next) => {
+  const u = new URL(req.url, 'http://local');
+  if (u.searchParams.has('__path')) {
+    const original = u.searchParams.get('__path').replace(/^\/+/, '');
+    u.searchParams.delete('__path');
+    req.url = '/' + original + u.search;
+    if (req.query) delete req.query.__path;
+  }
+  next();
+});
+
 // Ensure DB is connected before processing requests (important for serverless)
 app.use(async (req, res, next) => {
   try {
