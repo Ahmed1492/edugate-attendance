@@ -14,7 +14,8 @@
     "add-students": "node scripts/addStudents.js",
     "seed-professors": "node scripts/seedProfessors.js",
     "add-professors": "node scripts/addProfessors.js",
-    "seed-demo": "node scripts/seedDemo.js"
+    "seed-demo": "node scripts/seedDemo.js",
+    "seed-clean": "node scripts/seedClean.js"
   },
   "keywords": [
     "edugate",
